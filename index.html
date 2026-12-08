@@ -67,11 +67,11 @@
         }
 
         .ios-glass {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(16px) saturate(180%);
-            -webkit-backdrop-filter: blur(16px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.8);
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.10);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
         }
 
         .safe-top-search { top: calc(var(--safe-top) + 56px); }
@@ -203,9 +203,9 @@
             padding-bottom: 6px;
             padding-left: 12px;
             padding-right: 12px;
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(16px) saturate(180%);
-            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-bottom: 1px solid rgba(0, 0, 0, 0.08);
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
         }
@@ -771,6 +771,11 @@
                 <span class="text-base font-bold">⇄</span>
                 <span>Importar / Exportar</span>
             </button>
+            <div class="my-1 border-t border-gray-200/80"></div>
+            <button id="menuDeleteRecordsBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-[#FF3B30] hover:bg-red-50 active:scale-[0.98] transition-all">
+                <span class="text-base">🗑️</span>
+                <span>Borrar registros</span>
+            </button>
         </div>
 
         <!-- Mapa Leaflet -->
@@ -1267,6 +1272,54 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: BORRAR REGISTROS ==================== -->
+    <div id="deleteRecordsModal" class="modal-overlay z-[1650]">
+        <div id="deleteRecordsBackdrop" class="sheet-backdrop"></div>
+        <div class="sheet-panel max-h-[85dvh]">
+            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
+                <h2 class="text-[18px] font-bold text-gray-900">Borrar registros</h2>
+                <button type="button" id="closeDeleteRecordsBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto safe-sheet-bottom">
+                <p class="text-[13px] text-gray-600 px-1 leading-snug">Elige qué registros quieres eliminar permanentemente. Te recomendamos exportar una copia antes si quieres conservarlos.</p>
+
+                <button type="button" id="deleteAcRecordsBtn" class="w-full bg-white rounded-2xl p-4 shadow-sm border border-blue-200/80 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#104191] flex items-center justify-center text-xl shrink-0">🚐</div>
+                        <div class="min-w-0">
+                            <div class="text-[14.5px] font-bold text-gray-900">Borrar Autocaravana</div>
+                            <div id="deleteAcSubtext" class="text-[12px] text-gray-500">0 sitios guardados</div>
+                        </div>
+                    </div>
+                    <span class="text-[#FF3B30] font-bold text-xs px-2.5 py-1 rounded-lg bg-red-50 shrink-0">Borrar</span>
+                </button>
+
+                <button type="button" id="deleteCarRecordsBtn" class="w-full bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/80 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl shrink-0">🚗</div>
+                        <div class="min-w-0">
+                            <div class="text-[14.5px] font-bold text-gray-900">Borrar Coche</div>
+                            <div id="deleteCarSubtext" class="text-[12px] text-gray-500">0 sitios guardados</div>
+                        </div>
+                    </div>
+                    <span class="text-[#FF3B30] font-bold text-xs px-2.5 py-1 rounded-lg bg-red-50 shrink-0">Borrar</span>
+                </button>
+
+                <button type="button" id="deleteAllRecordsBtn" class="w-full bg-red-50 rounded-2xl p-4 shadow-sm border border-red-200 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-red-100 text-[#FF3B30] flex items-center justify-center text-xl shrink-0">🗑️</div>
+                        <div class="min-w-0">
+                            <div class="text-[14.5px] font-bold text-[#FF3B30]">Borrar todos los registros</div>
+                            <div id="deleteAllSubtext" class="text-[12px] text-red-700/80">0 sitios en total (AC y Coche)</div>
+                        </div>
+                    </div>
+                    <span class="bg-[#FF3B30] text-white font-bold text-xs px-2.5 py-1 rounded-lg shrink-0">Vaciar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== LIGHTBOX DE FOTOS ==================== -->
     <div id="lightbox">
         <div class="fixed left-4 right-4 flex items-center justify-between z-10" style="top: calc(env(safe-area-inset-top, 0px) + 14px);">
@@ -1568,8 +1621,9 @@
 
                 if (isList) {
                     renderExcelTable();
-                } else if (map) {
-                    setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 120);
+                } else {
+                    if ($('excelTableBody')) $('excelTableBody').innerHTML = '';
+                    if (map) setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 120);
                 }
             }
 
@@ -1953,6 +2007,32 @@
                 });
             }
 
+            function storageClearByVehicle(targetVehicle) {
+                return new Promise(function (resolve) {
+                    if (targetVehicle === 'all') {
+                        allPlaces = [];
+                    } else {
+                        var tv = normalizeVehicleType(targetVehicle);
+                        allPlaces = allPlaces.filter(function (p) { return normalizeVehicleType(p.vehicleType) !== tv; });
+                    }
+                    syncActivePlaces();
+
+                    if (storageBackend === 'indexeddb' && db) {
+                        try {
+                            var tx = db.transaction(STORE_NAME, 'readwrite');
+                            var store = tx.objectStore(STORE_NAME);
+                            store.clear();
+                            allPlaces.forEach(function (p) { store.put(p); });
+                            tx.oncomplete = function () { resolve(); };
+                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(); };
+                            return;
+                        } catch (e) { return resolve(); }
+                    }
+                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
+                    resolve();
+                });
+            }
+
             /* 8. MAPA LEAFLET Y GEOLOCALIZACIÓN */
             function setMapLayer(key) {
                 if (!map || typeof L === 'undefined') return;
@@ -2234,6 +2314,10 @@
             function renderExcelTable() {
                 var tbody = $('excelTableBody');
                 if (!tbody) return;
+                if (activeViewMode !== 'list') {
+                    if (tbody.childNodes.length) tbody.innerHTML = '';
+                    return;
+                }
                 updateExcelSortIndicators();
 
                 var fName = stripAccents(excelFilters.name.trim());
@@ -2336,7 +2420,7 @@
                     var photosCell = photos.length > 0
                         ? '<div class="flex items-center gap-1 whitespace-nowrap">' +
                           photos.slice(0, 2).map(function (src, i) {
-                              return '<button type="button" data-xl-lb="' + safeId + '" data-xl-idx="' + i + '" class="w-7 h-7 rounded overflow-hidden border border-gray-300 bg-gray-100 shrink-0 active:scale-95"><img src="' + src + '" alt="" class="w-full h-full object-cover" onerror="this.style.display=\'none\'" /></button>';
+                              return '<button type="button" data-xl-lb="' + safeId + '" data-xl-idx="' + i + '" class="w-7 h-7 rounded overflow-hidden border border-gray-300 bg-gray-100 shrink-0 active:scale-95"><img src="' + src + '" alt="" loading="lazy" decoding="async" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\'" /></button>';
                           }).join('') +
                           '<span class="px-1.5 py-0.5 rounded bg-gray-900 text-white text-[10px] font-bold">📷 ' + photos.length + '</span></div>'
                         : '<span class="text-gray-400 text-[11px]">—</span>';
@@ -2451,7 +2535,7 @@
                         '<div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">' +
                         userPhotos.map(function (src, i) {
                             return '<button type="button" data-lb-idx="' + i + '" class="relative shrink-0 w-[132px] h-[100px] bg-gray-100 rounded-2xl overflow-hidden border border-gray-200 shadow-sm active:scale-95">' +
-                                '<img src="' + src + '" alt="Foto ' + (i + 1) + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                                '<img src="' + src + '" alt="Foto ' + (i + 1) + '" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
                                 '<div class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[10px] font-medium p-2 flex-col items-center justify-center text-center"><span>🖼️</span><span>HEIC</span></div>' +
                                 '</button>';
                         }).join('') + '</div></div>';
@@ -2602,7 +2686,7 @@
                 if (!preview) return;
                 preview.innerHTML = currentFormPhotos.map(function (src, i) {
                     return '<div class="relative aspect-square rounded-xl overflow-hidden bg-gray-100 border border-gray-200">' +
-                        '<img src="' + src + '" alt="Foto ' + (i + 1) + '" data-form-lb="' + i + '" class="w-full h-full object-cover cursor-pointer" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                        '<img src="' + src + '" alt="Foto ' + (i + 1) + '" data-form-lb="' + i + '" loading="lazy" decoding="async" class="w-full h-full object-cover cursor-pointer" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
                         '<div data-form-lb="' + i + '" class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[9px] font-medium p-1 flex-col items-center justify-center text-center cursor-pointer"><span>🖼️</span><span>HEIC</span></div>' +
                         '<button type="button" data-rm-photo="' + i + '" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow">×</button>' +
                         '</div>';
@@ -3516,8 +3600,19 @@
                     var carPlaces = getPlacesForVehicle('coche');
                     var acPhotos = acPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
                     var carPhotos = carPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
-                    var acSize = formatBytes(new Blob([buildMyPlacesXml(acPlaces)]).size);
-                    var carSize = formatBytes(new Blob([buildMyPlacesXml(carPlaces)]).size);
+                    function estimateXmlBytes(list) {
+                        var total = 320;
+                        for (var i = 0; i < list.length; i++) {
+                            var p = list[i];
+                            total += 650 + (p.name ? p.name.length : 0) + (p.address ? p.address.length : 0) + (p.notes ? p.notes.length : 0);
+                            if (Array.isArray(p.photos)) {
+                                for (var j = 0; j < p.photos.length; j++) total += (p.photos[j] ? p.photos[j].length : 0) + 48;
+                            }
+                        }
+                        return total;
+                    }
+                    var acSize = formatBytes(estimateXmlBytes(acPlaces));
+                    var carSize = formatBytes(estimateXmlBytes(carPlaces));
 
                     if ($('exportAcMeta')) $('exportAcMeta').textContent = acPlaces.length + ' sitios · ' + acPhotos + ' fotos · ' + acSize;
                     if ($('exportCarMeta')) $('exportCarMeta').textContent = carPlaces.length + ' sitios · ' + carPhotos + ' fotos · ' + carSize;
@@ -3562,6 +3657,60 @@
                 on('menuSelectAcBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('autocaravana', false); });
                 on('menuSelectCarBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('coche', false); });
                 on('menuIoBtn', 'click', function () { closeHeaderMenu(); openIoModal('import'); });
+
+                function openDeleteRecordsModal() {
+                    closeHeaderMenu();
+                    var acCount = getPlacesForVehicle('autocaravana').length;
+                    var carCount = getPlacesForVehicle('coche').length;
+                    var totalCount = acCount + carCount;
+                    if ($('deleteAcSubtext')) $('deleteAcSubtext').textContent = acCount + (acCount === 1 ? ' sitio guardado' : ' sitios guardados');
+                    if ($('deleteCarSubtext')) $('deleteCarSubtext').textContent = carCount + (carCount === 1 ? ' sitio guardado' : ' sitios guardados');
+                    if ($('deleteAllSubtext')) $('deleteAllSubtext').textContent = totalCount + (totalCount === 1 ? ' sitio en total (AC y Coche)' : ' sitios en total (AC y Coche)');
+                    openOverlay('deleteRecordsModal');
+                }
+
+                on('menuDeleteRecordsBtn', 'click', openDeleteRecordsModal);
+                on('deleteRecordsBackdrop', 'click', function () { closeOverlay('deleteRecordsModal'); });
+                on('closeDeleteRecordsBtn', 'click', function () { closeOverlay('deleteRecordsModal'); });
+
+                on('deleteAcRecordsBtn', 'click', function () {
+                    var count = getPlacesForVehicle('autocaravana').length;
+                    if (!count) { showToast('No hay registros de Autocaravana para borrar'); return; }
+                    openConfirm('Borrar Autocaravana', '¿Seguro que quieres eliminar los ' + count + ' registros de Autocaravana? Esta acción no se puede deshacer.', async function () {
+                        closeOverlay('deleteRecordsModal');
+                        await storageClearByVehicle('autocaravana');
+                        updateVehicleUI();
+                        renderSavedMarkers();
+                        renderExcelTable();
+                        showToast('Registros de Autocaravana eliminados');
+                    });
+                });
+
+                on('deleteCarRecordsBtn', 'click', function () {
+                    var count = getPlacesForVehicle('coche').length;
+                    if (!count) { showToast('No hay registros de Coche para borrar'); return; }
+                    openConfirm('Borrar Coche', '¿Seguro que quieres eliminar los ' + count + ' registros de Coche? Esta acción no se puede deshacer.', async function () {
+                        closeOverlay('deleteRecordsModal');
+                        await storageClearByVehicle('coche');
+                        updateVehicleUI();
+                        renderSavedMarkers();
+                        renderExcelTable();
+                        showToast('Registros de Coche eliminados');
+                    });
+                });
+
+                on('deleteAllRecordsBtn', 'click', function () {
+                    var count = allPlaces.length;
+                    if (!count) { showToast('No hay registros para borrar'); return; }
+                    openConfirm('Borrar todos los registros', '¿Seguro que quieres eliminar TODOS los registros (' + count + ' en total, Autocaravana y Coche)? Esta acción no se puede deshacer.', async function () {
+                        closeOverlay('deleteRecordsModal');
+                        await storageClearByVehicle('all');
+                        updateVehicleUI();
+                        renderSavedMarkers();
+                        renderExcelTable();
+                        showToast('Todos los registros eliminados');
+                    });
+                });
 
                 on('excelClearFiltersBtn', 'click', clearAllExcelFilters);
                 on('excelAddBtn', 'click', openAddPlaceModal);
@@ -3837,16 +3986,18 @@
                 try { initMap(); } catch (e) { console.error('initMap:', e); }
                 try { renderSavedMarkers(); } catch (e) {}
 
-                initStorageBackend()
-                    .then(function () { return storageGetAll(); })
-                    .then(function (places) {
-                        allPlaces = places;
-                        syncActivePlaces();
-                        updateVehicleUI();
-                        renderSavedMarkers();
-                        renderExcelTable();
-                    })
-                    .catch(function (e) { console.error('storage:', e); });
+                setTimeout(function () {
+                    initStorageBackend()
+                        .then(function () { return storageGetAll(); })
+                        .then(function (places) {
+                            allPlaces = places;
+                            syncActivePlaces();
+                            updateVehicleUI();
+                            renderSavedMarkers();
+                            if (activeViewMode === 'list') renderExcelTable();
+                        })
+                        .catch(function (e) { console.error('storage:', e); });
+                }, 180);
 
                 try { requestUserLocation(false); } catch (e) {}
             }
