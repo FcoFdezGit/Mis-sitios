@@ -659,6 +659,41 @@
             z-index: 2;
         }
 
+        /* ==================== INTERRUPTORES ESTILO iOS ==================== */
+        .ios-switch {
+            position: relative;
+            width: 46px;
+            height: 27px;
+            border-radius: 999px;
+            background: #D1D5DB;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            flex-shrink: 0;
+        }
+        .ios-switch::after {
+            content: '';
+            position: absolute;
+            top: 2.5px;
+            left: 2.5px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+            transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .ios-switch[aria-checked="true"] {
+            background: #34C759;
+        }
+        .ios-switch.switch-elec[aria-checked="true"] {
+            background: #EF4444;
+        }
+        .ios-switch[aria-checked="true"]::after {
+            transform: translateX(19px);
+        }
+
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
@@ -894,27 +929,34 @@
 
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
                     <div class="px-4 py-3">
-                        <label for="placeNameInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Nombre del lugar</label>
-                        <input id="placeNameInput" type="text" required placeholder="Ej. Área AC Ripoll, Parking Puigcerdà..." class="w-full text-[15.5px] text-gray-900 placeholder-gray-400 outline-none bg-transparent" />
-                    </div>
-                    <div class="px-4 py-3">
                         <label for="placeGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Grupo / Colección</label>
                         <input id="placeGroupInput" type="text" list="groupsDatalist" placeholder="Ej. 2026, Pirineos..." class="w-full text-[15px] text-gray-800 placeholder-gray-400 outline-none bg-transparent" />
                         <datalist id="groupsDatalist"></datalist>
                     </div>
-                    <div class="px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="placeVisitDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha y hora</label>
-                            <input id="placeVisitDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                    <div class="px-4 py-3">
+                        <label for="placeNameInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Nombre del lugar</label>
+                        <input id="placeNameInput" type="text" required placeholder="Ej. Área AC Ripoll, Parking Puigcerdà..." class="w-full text-[15.5px] text-gray-900 placeholder-gray-400 outline-none bg-transparent" />
+                    </div>
+                    <div class="px-4 py-3 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label id="placeVisitDateLabel" for="placeVisitDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha y hora de llegada</label>
+                                <input id="placeVisitDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                            </div>
+                            <div id="formDepartureWrap">
+                                <label for="placeDepartureDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha y hora de salida</label>
+                                <input id="placeDepartureDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                            </div>
                         </div>
-                        <div>
-                            <label for="placeCreationDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha de creación</label>
-                            <input id="placeCreationDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                        <div id="formNightsRow" class="flex items-center justify-between pt-2 border-t border-gray-100">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">🌙 Número de noches</span>
+                            <span id="formNightsDisplay" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#104191] text-xs font-bold">0 noches</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60">
+                <!-- Solo visible al editar un registro existente -->
+                <div id="formVehicleSection" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60">
                     <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Tipo de vehículo</span>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" id="formVehicleAcBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95">🚐 Autocaravana</button>
@@ -927,14 +969,50 @@
                     <div id="categorySelectorGrid" class="grid grid-cols-3 gap-2"></div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">⚡ Luz / Electricidad</span>
-                        <span class="text-[11px] text-gray-400">Borde rojo en mapa si es Área AC</span>
+                <!-- Servicios Autocaravana (oculto en modo Coche) -->
+                <div id="formAcServicesSection" class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
+                    <div class="px-4 py-2.5 bg-gray-50/70">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Servicios Autocaravana</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="formElecNoBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-semibold transition-all active:scale-95">Sin luz</button>
-                        <button type="button" id="formElecYesBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-semibold transition-all active:scale-95">⚡ Con luz</button>
+                    <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer" data-toggle-row="elec">
+                        <div class="min-w-0">
+                            <div class="text-[14px] font-semibold text-gray-900">⚡ Luz / Electricidad</div>
+                            <div class="text-[11px] text-gray-400">Borde rojo en mapa si es Área AC</div>
+                        </div>
+                        <button type="button" id="formElecToggle" role="switch" aria-checked="false" aria-label="Luz / Electricidad" class="ios-switch switch-elec"></button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer" data-toggle-row="grey">
+                        <div class="min-w-0">
+                            <div class="text-[14px] font-semibold text-gray-900">💧 Vaciado agua grises</div>
+                        </div>
+                        <button type="button" id="formGreyWaterToggle" role="switch" aria-checked="false" aria-label="Vaciado agua grises" class="ios-switch"></button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer" data-toggle-row="black">
+                        <div class="min-w-0">
+                            <div class="text-[14px] font-semibold text-gray-900">🚽 Vaciado agua negra</div>
+                        </div>
+                        <button type="button" id="formBlackWaterToggle" role="switch" aria-checked="false" aria-label="Vaciado agua negra" class="ios-switch"></button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer" data-toggle-row="potable">
+                        <div class="min-w-0">
+                            <div class="text-[14px] font-semibold text-gray-900">🚰 Agua potable</div>
+                        </div>
+                        <button type="button" id="formPotableWaterToggle" role="switch" aria-checked="false" aria-label="Agua potable" class="ios-switch"></button>
+                    </div>
+                </div>
+
+                <!-- Precio y Precio con luz (oculto en modo Coche) -->
+                <div id="formAcPricingSection" class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-2.5">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Tarifas</span>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                            <label for="placePriceInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precio (€)</label>
+                            <input id="placePriceInput" type="number" step="0.01" min="0" placeholder="Ej. 10" class="w-full text-[14.5px] font-mono text-gray-800 bg-transparent outline-none" />
+                        </div>
+                        <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                            <label for="placePriceElecInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precio con luz (€)</label>
+                            <input id="placePriceElecInput" type="number" step="0.01" min="0" placeholder="Ej. 14" class="w-full text-[14.5px] font-mono text-gray-800 bg-transparent outline-none" />
+                        </div>
                     </div>
                 </div>
 
@@ -944,7 +1022,13 @@
                             <label for="placeAddressInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Dirección</label>
                             <div class="flex items-center gap-2">
                                 <span id="addressLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Detectando...</span>
-                                <button type="button" id="detectAddressBtn" class="bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1 rounded-lg active:scale-95">Detectar</button>
+                                <button type="button" id="detectAddressBtn" class="inline-flex items-center gap-1.5 bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m15.5 0a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z" />
+                                        <circle cx="12" cy="12" r="2" fill="currentColor" />
+                                    </svg>
+                                    <span>Detectar</span>
+                                </button>
                             </div>
                         </div>
                         <textarea id="placeAddressInput" rows="3" placeholder="Calle, código postal, localidad y país" class="w-full text-[14.5px] text-gray-800 placeholder-gray-400 outline-none bg-transparent resize-none leading-snug"></textarea>
@@ -955,7 +1039,6 @@
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Coordenadas, precisión y altitud</span>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" id="copyFormCoordsBtn" class="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">Copiar</button>
-                                <button type="button" id="useMyGpsInFormBtn" class="bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">🎯 Usar mi GPS</button>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">
@@ -1276,8 +1359,9 @@
                 { id: 'camping',     label: 'Camping',     icon: '⛺', color: '#10B981' },
                 { id: 'montana',     label: 'Montaña',     icon: '⛰️', color: '#15803D' },
                 { id: 'restaurante', label: 'Restaurante', icon: '🍽️', color: '#EA580C' },
-                { id: 'interes',     label: 'Interés',     icon: '🏛️', color: '#7C3AED' },
-                { id: 'casa',        label: 'Casa',        icon: '🏠', color: '#007AFF' },
+                { id: 'interes',          label: 'Interés',            icon: '🏛️', color: '#7C3AED' },
+                { id: 'castillo_iglesia', label: 'Castillo / Iglesia', icon: '🏰', color: '#B45309' },
+                { id: 'casa',             label: 'Casa',               icon: '🏠', color: '#007AFF' },
                 { id: 'favorito',    label: 'Favorito',    icon: '⭐', color: '#F59E0B' },
                 { id: 'otros',       label: 'Otros',       icon: '📍', color: '#64748B' }
             ];
@@ -1321,6 +1405,9 @@
             var currentFormPhotos = [];
             var selectedCategoryId = 'area_ac';
             var selectedHasElectricity = false;
+            var selectedHasGreyWater = false;
+            var selectedHasBlackWater = false;
+            var selectedHasPotableWater = false;
             var activeViewMode = 'map';
             var importMode = 'merge';
 
@@ -1566,6 +1653,7 @@
                 if (v.indexOf('camp') >= 0) return 'camping';
                 if (v.indexOf('mont') >= 0 || v.indexOf('natur') >= 0) return 'montana';
                 if (v.indexOf('rest') >= 0 || v.indexOf('comida') >= 0) return 'restaurante';
+                if (v.indexOf('castillo') >= 0 || v.indexOf('iglesia') >= 0 || v.indexOf('ermita') >= 0 || v.indexOf('catedral') >= 0 || v.indexOf('monasterio') >= 0) return 'castillo_iglesia';
                 if (v.indexOf('inter') >= 0 || v.indexOf('monum') >= 0) return 'interes';
                 if (v.indexOf('casa') >= 0 || v.indexOf('home') >= 0) return 'casa';
                 if (v.indexOf('fav') >= 0 || v.indexOf('star') >= 0) return 'favorito';
@@ -1580,7 +1668,8 @@
                 if (c.indexOf('camping') >= 0) return 'camping';
                 if (c.indexOf('rest.') >= 0 || c.indexOf('restaurante') >= 0) return 'restaurante';
                 if (c.indexOf('teleferico') >= 0 || c.indexOf('estany') >= 0 || c.indexOf('pico') >= 0 || c.indexOf('montana') >= 0) return 'montana';
-                if (c.indexOf('monumento') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('castillo') >= 0 || c.indexOf('romanico') >= 0) return 'interes';
+                if (c.indexOf('castillo') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0) return 'castillo_iglesia';
+                if (c.indexOf('monumento') >= 0 || c.indexOf('romanico') >= 0) return 'interes';
                 return 'otros';
             }
 
@@ -1676,6 +1765,8 @@
                     name: String(item.name || item.title || 'Lugar sin nombre'),
                     group: item.group ? String(item.group) : '',
                     visitDate: item.visitDate ? String(item.visitDate) : '',
+                    departureDate: item.departureDate ? String(item.departureDate) : '',
+                    nights: (item.nights !== undefined && item.nights !== null && item.nights !== '' && !isNaN(Number(item.nights))) ? Math.max(0, Math.round(Number(item.nights))) : null,
                     creationDate: item.creationDate ? String(item.creationDate) : '',
                     address: item.address ? String(item.address) : '',
                     lat: Number(item.lat),
@@ -1686,6 +1777,11 @@
                     vehicleType: normalizeVehicleType(item.vehicleType),
                     category: normalizeCategory(item.category),
                     hasElectricity: Boolean(item.hasElectricity),
+                    hasGreyWater: Boolean(item.hasGreyWater),
+                    hasBlackWater: Boolean(item.hasBlackWater),
+                    hasPotableWater: Boolean(item.hasPotableWater),
+                    price: (item.price !== undefined && item.price !== null && item.price !== '' && !isNaN(Number(item.price))) ? Number(item.price) : null,
+                    priceElectricity: (item.priceElectricity !== undefined && item.priceElectricity !== null && item.priceElectricity !== '' && !isNaN(Number(item.priceElectricity))) ? Number(item.priceElectricity) : null,
                     notes: item.notes ? String(item.notes) : '',
                     photos: cleanPhotos,
                     createdAt: item.createdAt || Date.now()
@@ -2320,13 +2416,38 @@
                     ? '<div class="relative w-12 h-14 rounded-xl overflow-hidden shrink-0 shadow-sm bg-white ' + (place.hasElectricity ? 'border-2 border-red-500 ring-2 ring-red-200' : 'border border-gray-200') + '"><img src="' + AREA_AC_SIGN_URI + '" alt="Área AC" class="w-full h-full object-cover" />' + (place.hasElectricity ? '<span class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center font-bold shadow">⚡</span>' : '') + '</div>'
                     : '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white shrink-0 shadow-sm" style="background-color:' + cat.color + ';">' + cat.icon + '</div>';
 
-                var elecSelectorHtml =
-                    '<div class="bg-white rounded-2xl p-3 shadow-sm border ' + (place.hasElectricity ? 'border-red-300 bg-red-50/30' : 'border-gray-200/60') + ' flex items-center justify-between gap-2">' +
-                    '<div class="min-w-0"><div class="text-[12px] font-bold text-gray-800">⚡ Luz / Electricidad</div><div class="text-[11px] text-gray-500">' + (place.hasElectricity ? 'Disponible en este sitio' : 'Sin conexión eléctrica') + '</div></div>' +
-                    '<div class="grid grid-cols-2 gap-1 bg-gray-200/80 p-1 rounded-xl shrink-0">' +
-                    '<button type="button" id="detailElecNoBtn" class="px-2.5 py-1.5 rounded-lg text-[12px] font-semibold ' + (!place.hasElectricity ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600') + '">Sin luz</button>' +
-                    '<button type="button" id="detailElecYesBtn" class="px-2.5 py-1.5 rounded-lg text-[12px] font-bold ' + (place.hasElectricity ? 'bg-red-500 text-white shadow-sm' : 'text-gray-600') + '">⚡ Con luz</button>' +
-                    '</div></div>';
+                var isCarPlace = normalizeVehicleType(place.vehicleType) === 'coche';
+                var depStr = formatVisitDateEs(place.departureDate);
+                var computedNights = (place.nights !== null && place.nights !== undefined)
+                    ? place.nights
+                    : calculateNightsBetween(place.visitDate, place.departureDate);
+                var hasPrice = place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price));
+                var hasPriceElec = place.priceElectricity !== null && place.priceElectricity !== undefined && place.priceElectricity !== '' && !isNaN(Number(place.priceElectricity));
+
+                var elecSelectorHtml = '';
+                if (!isCarPlace) {
+                    var servicePills = [
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasElectricity ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-gray-100 text-gray-400') + '">⚡ Luz: ' + (place.hasElectricity ? 'Sí' : 'No') + '</span>',
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasGreyWater ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-400') + '">💧 Grises: ' + (place.hasGreyWater ? 'Sí' : 'No') + '</span>',
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasBlackWater ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-400') + '">🚽 Negras: ' + (place.hasBlackWater ? 'Sí' : 'No') + '</span>',
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasPotableWater ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-gray-100 text-gray-400') + '">🚰 Agua potable: ' + (place.hasPotableWater ? 'Sí' : 'No') + '</span>'
+                    ].join('');
+                    var priceHtml = (hasPrice || hasPriceElec)
+                        ? '<div class="flex flex-wrap gap-2 pt-2 border-t border-gray-100">' +
+                          (hasPrice ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[12px] font-bold">💶 Precio: ' + Number(place.price).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
+                          (hasPriceElec ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[12px] font-bold">⚡ Con luz: ' + Number(place.priceElectricity).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
+                          '</div>'
+                        : '';
+                    elecSelectorHtml =
+                        '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2.5">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                        '<span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">🚐 Servicios Autocaravana</span>' +
+                        '<button type="button" id="detailElecToggleBtn" class="px-2.5 py-1 rounded-lg text-[11.5px] font-bold active:scale-95 ' + (place.hasElectricity ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-700') + '">' + (place.hasElectricity ? '⚡ Con luz' : 'Activar luz') + '</button>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap gap-1.5">' + servicePills + '</div>' +
+                        priceHtml +
+                        '</div>';
+                }
 
                 var galleryHtml = '';
                 if (userPhotos.length > 0) {
@@ -2356,9 +2477,10 @@
                     '<button type="button" id="closeDetailInnerBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm shrink-0">✕</button>' +
                     '</div>' +
                     elecSelectorHtml + galleryHtml +
-                    ((dateStr || creationStr || hasAcc || hasElev) ? '<div class="flex flex-wrap gap-2">' +
-                        (dateStr ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🗓️ ' + escapeHtml(dateStr) + '</span>' : '') +
-                        ((creationStr && creationStr !== dateStr) ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-500 shadow-sm">🕒 Creado: ' + escapeHtml(creationStr) + '</span>' : '') +
+                    ((dateStr || depStr || (computedNights !== null && !isCarPlace) || hasAcc || hasElev) ? '<div class="flex flex-wrap gap-2">' +
+                        (dateStr ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🗓️ ' + (!isCarPlace ? 'Llegada: ' : '') + escapeHtml(dateStr) + '</span>' : '') +
+                        ((!isCarPlace && depStr) ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🏁 Salida: ' + escapeHtml(depStr) + '</span>' : '') +
+                        ((!isCarPlace && computedNights !== null && depStr) ? '<span class="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 text-[12px] font-bold text-[#104191] shadow-sm">🌙 ' + computedNights + (computedNights === 1 ? ' noche' : ' noches') + '</span>' : '') +
                         (hasAcc ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🎯 ±' + Number(place.accuracy).toFixed(0) + ' m</span>' : '') +
                         (hasElev ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">⛰️ ' + Number(place.elevation).toFixed(0) + ' m</span>' : '') +
                     '</div>' : '') +
@@ -2378,23 +2500,13 @@
                     '</div>';
 
                 on('closeDetailInnerBtn', 'click', function () { closeOverlay('detailModal'); });
-                on('detailElecNoBtn', 'click', async function () {
-                    if (!place.hasElectricity) return;
-                    var updated = Object.assign({}, place, { hasElectricity: false });
+                on('detailElecToggleBtn', 'click', async function () {
+                    var updated = Object.assign({}, place, { hasElectricity: !place.hasElectricity });
                     await storagePutPlace(updated);
                     renderSavedMarkers();
                     renderExcelTable();
                     openPlaceDetailSheet(updated.id);
-                    showToast('Marcado sin luz', 1500);
-                });
-                on('detailElecYesBtn', 'click', async function () {
-                    if (place.hasElectricity) return;
-                    var updated = Object.assign({}, place, { hasElectricity: true });
-                    await storagePutPlace(updated);
-                    renderSavedMarkers();
-                    renderExcelTable();
-                    openPlaceDetailSheet(updated.id);
-                    showToast('⚡ Marcado con luz', 1500);
+                    showToast(updated.hasElectricity ? '⚡ Marcado con luz' : 'Marcado sin luz', 1500);
                 });
                 on('copyCoordsBtn', 'click', function () { copyTextToClipboard(coordsStr, 'Coordenadas copiadas'); });
                 on('detailMapBtn', 'click', function () {
@@ -2424,6 +2536,30 @@
             }
 
             /* 12. FORMULARIO */
+            function calculateNightsBetween(arrivalVal, departureVal) {
+                if (!arrivalVal || !departureVal) return null;
+                var d1 = new Date(arrivalVal);
+                var d2 = new Date(departureVal);
+                if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+                var utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+                var utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+                var diff = Math.round((utc2 - utc1) / 86400000);
+                return diff >= 0 ? diff : 0;
+            }
+
+            function updateFormNightsDisplay() {
+                var disp = $('formNightsDisplay');
+                if (!disp) return;
+                var arrVal = $('placeVisitDateInput') ? $('placeVisitDateInput').value : '';
+                var depVal = $('placeDepartureDateInput') ? $('placeDepartureDateInput').value : '';
+                var nights = calculateNightsBetween(arrVal, depVal);
+                if (nights === null) {
+                    disp.textContent = '—';
+                } else {
+                    disp.textContent = nights + (nights === 1 ? ' noche' : ' noches');
+                }
+            }
+
             function updateFormVehicleUI() {
                 var isCar = selectedFormVehicle === 'coche';
                 if ($('formVehicleAcBtn')) {
@@ -2434,17 +2570,21 @@
                     $('formVehicleCarBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
                         (isCar ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
                 }
+                if ($('placeVisitDateLabel')) {
+                    $('placeVisitDateLabel').textContent = isCar ? 'Fecha y hora' : 'Fecha y hora de llegada';
+                }
+                if ($('formDepartureWrap')) $('formDepartureWrap').classList.toggle('hidden', isCar);
+                if ($('formNightsRow')) $('formNightsRow').classList.toggle('hidden', isCar);
+                if ($('formAcServicesSection')) $('formAcServicesSection').classList.toggle('hidden', isCar);
+                if ($('formAcPricingSection')) $('formAcPricingSection').classList.toggle('hidden', isCar);
+                updateFormNightsDisplay();
             }
 
-            function updateFormElectricityUI() {
-                if ($('formElecNoBtn')) {
-                    $('formElecNoBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-semibold transition-all active:scale-95 ' +
-                        (!selectedHasElectricity ? 'border-gray-700 bg-gray-800 text-white shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
-                }
-                if ($('formElecYesBtn')) {
-                    $('formElecYesBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
-                        (selectedHasElectricity ? 'border-red-500 bg-red-50 text-red-600 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
-                }
+            function updateFormServicesUI() {
+                if ($('formElecToggle')) $('formElecToggle').setAttribute('aria-checked', selectedHasElectricity ? 'true' : 'false');
+                if ($('formGreyWaterToggle')) $('formGreyWaterToggle').setAttribute('aria-checked', selectedHasGreyWater ? 'true' : 'false');
+                if ($('formBlackWaterToggle')) $('formBlackWaterToggle').setAttribute('aria-checked', selectedHasBlackWater ? 'true' : 'false');
+                if ($('formPotableWaterToggle')) $('formPotableWaterToggle').setAttribute('aria-checked', selectedHasPotableWater ? 'true' : 'false');
             }
 
             function renderCategorySelector() {
@@ -2492,23 +2632,32 @@
 
             async function openAddPlaceModal() {
                 if ($('layerMenu')) $('layerMenu').classList.add('hidden');
+                closeHeaderMenu();
                 if ($('editPlaceId')) $('editPlaceId').value = '';
-                if ($('formTitle')) $('formTitle').textContent = 'Nuevo lugar';
+                selectedFormVehicle = activeVehicle;
+                if ($('formTitle')) $('formTitle').textContent = 'Nuevo lugar · ' + getVehicleIcon(selectedFormVehicle);
+                if ($('formVehicleSection')) $('formVehicleSection').classList.add('hidden');
+
+                if ($('placeGroupInput')) $('placeGroupInput').value = String(new Date().getFullYear());
                 if ($('placeNameInput')) $('placeNameInput').value = '';
-                if ($('placeGroupInput')) $('placeGroupInput').value = '';
                 var nowLocal = isoToDatetimeLocal(Date.now());
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = nowLocal;
-                if ($('placeCreationDateInput')) $('placeCreationDateInput').value = nowLocal;
+                if ($('placeDepartureDateInput')) $('placeDepartureDateInput').value = '';
+                if ($('placePriceInput')) $('placePriceInput').value = '';
+                if ($('placePriceElecInput')) $('placePriceElecInput').value = '';
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = '';
-                selectedFormVehicle = activeVehicle;
+
                 selectedCategoryId = activeVehicle === 'coche' ? 'parking' : 'area_ac';
                 selectedHasElectricity = false;
+                selectedHasGreyWater = false;
+                selectedHasBlackWater = false;
+                selectedHasPotableWater = false;
                 currentFormPhotos = [];
                 updateFormVehicleUI();
                 renderCategorySelector();
-                updateFormElectricityUI();
+                updateFormServicesUI();
                 renderFormPhotosPreview();
 
                 var center = map ? map.getCenter() : getInitialCenter();
@@ -2532,27 +2681,35 @@
             }
 
             function openEditPlaceModal(id) {
-                var p = savedPlaces.find(function (x) { return x.id === id; });
+                var p = allPlaces.find(function (x) { return x.id === id; });
                 if (!p) return;
                 if ($('editPlaceId')) $('editPlaceId').value = p.id;
                 if ($('formTitle')) $('formTitle').textContent = 'Editar lugar';
-                if ($('placeNameInput')) $('placeNameInput').value = p.name || '';
+                if ($('formVehicleSection')) $('formVehicleSection').classList.remove('hidden');
+
                 if ($('placeGroupInput')) $('placeGroupInput').value = p.group || '';
+                if ($('placeNameInput')) $('placeNameInput').value = p.name || '';
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = p.visitDate ? isoToDatetimeLocal(p.visitDate) : '';
-                if ($('placeCreationDateInput')) $('placeCreationDateInput').value = p.creationDate ? isoToDatetimeLocal(p.creationDate) : '';
+                if ($('placeDepartureDateInput')) $('placeDepartureDateInput').value = p.departureDate ? isoToDatetimeLocal(p.departureDate) : '';
+                if ($('placePriceInput')) $('placePriceInput').value = (p.price !== null && p.price !== undefined) ? p.price : '';
+                if ($('placePriceElecInput')) $('placePriceElecInput').value = (p.priceElectricity !== null && p.priceElectricity !== undefined) ? p.priceElectricity : '';
                 if ($('placeAddressInput')) $('placeAddressInput').value = p.address || '';
                 if ($('placeLatInput')) $('placeLatInput').value = Number(p.lat).toFixed(6);
                 if ($('placeLngInput')) $('placeLngInput').value = Number(p.lng).toFixed(6);
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? p.accuracy : '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = (p.elevation !== null && p.elevation !== undefined) ? p.elevation : '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = p.notes || '';
+
                 selectedFormVehicle = normalizeVehicleType(p.vehicleType);
                 selectedCategoryId = p.category || (selectedFormVehicle === 'coche' ? 'parking' : 'area_ac');
                 selectedHasElectricity = Boolean(p.hasElectricity);
+                selectedHasGreyWater = Boolean(p.hasGreyWater);
+                selectedHasBlackWater = Boolean(p.hasBlackWater);
+                selectedHasPotableWater = Boolean(p.hasPotableWater);
                 currentFormPhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
                 updateFormVehicleUI();
                 renderCategorySelector();
-                updateFormElectricityUI();
+                updateFormServicesUI();
                 renderFormPhotosPreview();
                 openOverlay('formModal');
             }
@@ -2571,21 +2728,39 @@
                 var accRaw = $('placeAccuracyInput') ? $('placeAccuracyInput').value.trim() : '';
                 var accVal = accRaw !== '' && !isNaN(parseFloat(accRaw)) && parseFloat(accRaw) >= 0 ? parseFloat(accRaw) : null;
 
+                var vType = normalizeVehicleType(selectedFormVehicle);
+                var isCar = vType === 'coche';
+                var visitIso = datetimeLocalToIso($('placeVisitDateInput') ? $('placeVisitDateInput').value : '') || (existing ? existing.visitDate : new Date().toISOString());
+                var depIso = isCar ? '' : datetimeLocalToIso($('placeDepartureDateInput') ? $('placeDepartureDateInput').value : '');
+                var nightsVal = (!isCar && depIso) ? calculateNightsBetween(visitIso, depIso) : null;
+
+                var priceRaw = (!isCar && $('placePriceInput')) ? $('placePriceInput').value.trim() : '';
+                var priceElecRaw = (!isCar && $('placePriceElecInput')) ? $('placePriceElecInput').value.trim() : '';
+                var priceVal = priceRaw !== '' && !isNaN(parseFloat(priceRaw)) && parseFloat(priceRaw) >= 0 ? parseFloat(priceRaw) : null;
+                var priceElecVal = priceElecRaw !== '' && !isNaN(parseFloat(priceElecRaw)) && parseFloat(priceElecRaw) >= 0 ? parseFloat(priceElecRaw) : null;
+
                 var placeObj = Object.assign({}, existing || {}, {
                     id: existingId ? sanitizeId(existingId) : sanitizeId(''),
                     name: name,
                     group: $('placeGroupInput') ? $('placeGroupInput').value.trim() : '',
-                    visitDate: datetimeLocalToIso($('placeVisitDateInput') ? $('placeVisitDateInput').value : '') || (existing ? existing.visitDate : new Date().toISOString()),
-                    creationDate: datetimeLocalToIso($('placeCreationDateInput') ? $('placeCreationDateInput').value : '') || (existing ? existing.creationDate : new Date().toISOString()),
+                    visitDate: visitIso,
+                    departureDate: depIso,
+                    nights: nightsVal,
+                    creationDate: (existing && existing.creationDate) ? existing.creationDate : new Date().toISOString(),
                     address: ($('placeAddressInput') ? $('placeAddressInput').value.trim() : '') || formatCoords(lat, lng),
                     lat: lat,
                     lng: lng,
                     accuracy: accVal,
                     elevation: elevRaw !== '' && !isNaN(parseFloat(elevRaw)) ? parseFloat(elevRaw) : null,
                     pinColor: (existing && existing.pinColor) ? existing.pinColor : 'red',
-                    vehicleType: normalizeVehicleType(selectedFormVehicle),
+                    vehicleType: vType,
                     category: selectedCategoryId,
-                    hasElectricity: Boolean(selectedHasElectricity),
+                    hasElectricity: isCar ? false : Boolean(selectedHasElectricity),
+                    hasGreyWater: isCar ? false : Boolean(selectedHasGreyWater),
+                    hasBlackWater: isCar ? false : Boolean(selectedHasBlackWater),
+                    hasPotableWater: isCar ? false : Boolean(selectedHasPotableWater),
+                    price: priceVal,
+                    priceElectricity: priceElecVal,
                     notes: $('placeNotesInput') ? $('placeNotesInput').value.trim() : '',
                     photos: currentFormPhotos.map(sanitizePhotoDataUrl).filter(Boolean),
                     createdAt: existing ? existing.createdAt : Date.now()
@@ -2647,7 +2822,7 @@
                         '\n            <latitude>' + Number(p.lat).toFixed(6) + '</latitude>\n            <longitude>' + Number(p.lng).toFixed(6) + '</longitude>' +
                         '\n            <elevation>' + (p.elevation !== null && p.elevation !== undefined ? p.elevation : '') + '</elevation>' +
                         '\n            <accuracyUnit>meters</accuracyUnit>\n            <accuracy>' + accStr + '</accuracy>' +
-                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n        </place>';
+                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <departureDate>' + escapeXml(p.departureDate || '') + '</departureDate>\n            <nights>' + (p.nights !== null && p.nights !== undefined ? String(p.nights) : '') + '</nights>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n            <hasGreyWater>' + (p.hasGreyWater ? 'true' : 'false') + '</hasGreyWater>\n            <hasBlackWater>' + (p.hasBlackWater ? 'true' : 'false') + '</hasBlackWater>\n            <hasPotableWater>' + (p.hasPotableWater ? 'true' : 'false') + '</hasPotableWater>\n            <price>' + (p.price !== null && p.price !== undefined ? String(p.price) : '') + '</price>\n            <priceElectricity>' + (p.priceElectricity !== null && p.priceElectricity !== undefined ? String(p.priceElectricity) : '') + '</priceElectricity>\n        </place>';
                 }).join('\n');
                 var grpTitle = (places.length && places[0].group) ? places[0].group : 'Mis sitios';
                 return '<?xml version="1.0" encoding="utf-8" ?>\n<mpGroup>\n    <app>MyPlaces</app>\n    <appVersion>2.3.7</appVersion>\n    <formatVersion>2.3</formatVersion>\n    <exportDate>' + exportDate + '</exportDate>\n    <title>' + escapeXml(grpTitle) + '</title>\n    <subTitle></subTitle>\n    <places>' + (items ? '\n' + items + '\n    ' : '') + '</places>\n</mpGroup>';
@@ -3094,8 +3269,23 @@
                     var vRaw = getChildText(n, ['date', 'visitDate', 'time']), cRaw = getChildText(n, ['creationDate']);
                     var eRaw = getChildText(n, ['elevation', 'ele']), accRaw = getChildText(n, ['accuracy']);
                     var accNum = accRaw !== '' && !isNaN(parseFloat(accRaw)) ? parseFloat(accRaw) : null;
+                    function parseBoolTag(tagNames) {
+                        var raw = getChildText(n, tagNames).toLowerCase();
+                        return raw === 'true' || raw === '1' || raw === 'si' || raw === 'sí' || raw === 'yes';
+                    }
                     var elecRaw = getChildText(n, ['hasElectricity', 'electricity']).toLowerCase();
                     var hasElectricity = elecRaw !== '' ? (elecRaw === 'true' || elecRaw === '1' || elecRaw === 'si' || elecRaw === 'sí' || elecRaw === 'yes') : detectElectricityFromNotes(notes);
+                    var hasGreyWater = parseBoolTag(['hasGreyWater', 'greyWater']);
+                    var hasBlackWater = parseBoolTag(['hasBlackWater', 'blackWater']);
+                    var hasPotableWater = parseBoolTag(['hasPotableWater', 'potableWater']);
+                    var depRaw = getChildText(n, ['departureDate']);
+                    var departureDate = depRaw && !isNaN(Date.parse(depRaw)) ? new Date(depRaw).toISOString() : '';
+                    var nightsRaw = getChildText(n, ['nights']);
+                    var nightsVal = nightsRaw !== '' && !isNaN(parseInt(nightsRaw, 10)) ? parseInt(nightsRaw, 10) : null;
+                    var priceRawXml = getChildText(n, ['price']);
+                    var priceXml = priceRawXml !== '' && !isNaN(parseFloat(priceRawXml)) ? parseFloat(priceRawXml) : null;
+                    var priceElecRawXml = getChildText(n, ['priceElectricity']);
+                    var priceElecXml = priceElecRawXml !== '' && !isNaN(parseFloat(priceElecRawXml)) ? parseFloat(priceElecRawXml) : null;
                     var photos = [], seen = new Set();
                     ['photo', 'image', 'imageData', 'photoData'].forEach(function (t) {
                         findByLocalName(n, t).forEach(function (el) { var ph = normPhoto(el.textContent); if (ph && !seen.has(ph)) { seen.add(ph); photos.push(ph); } });
@@ -3110,7 +3300,9 @@
                         elevation: eRaw !== '' && !isNaN(parseFloat(eRaw)) ? parseFloat(eRaw) : null,
                         pinColor: getChildText(n, ['pinColor']) || 'red',
                         category: catRaw ? normalizeCategory(catRaw) : detectCategoryFromText(title + ' ' + notes),
-                        hasElectricity: hasElectricity, notes: notes, photos: photos,
+                        departureDate: departureDate, nights: nightsVal,
+                        hasElectricity: hasElectricity, hasGreyWater: hasGreyWater, hasBlackWater: hasBlackWater, hasPotableWater: hasPotableWater,
+                        price: priceXml, priceElectricity: priceElecXml, notes: notes, photos: photos,
                         createdAt: visitDate ? Date.parse(visitDate) : Date.now()
                     });
                 });
@@ -3441,33 +3633,76 @@
                 on('placeForm', 'submit', handleFormSubmit);
                 on('formVehicleAcBtn', 'click', function () { selectedFormVehicle = 'autocaravana'; updateFormVehicleUI(); });
                 on('formVehicleCarBtn', 'click', function () { selectedFormVehicle = 'coche'; updateFormVehicleUI(); });
-                on('formElecNoBtn', 'click', function () { selectedHasElectricity = false; updateFormElectricityUI(); });
-                on('formElecYesBtn', 'click', function () { selectedHasElectricity = true; updateFormElectricityUI(); });
+
+                on('placeVisitDateInput', 'change', updateFormNightsDisplay);
+                on('placeVisitDateInput', 'input', updateFormNightsDisplay);
+                on('placeDepartureDateInput', 'change', updateFormNightsDisplay);
+                on('placeDepartureDateInput', 'input', updateFormNightsDisplay);
+
+                function toggleService(key) {
+                    if (key === 'elec') selectedHasElectricity = !selectedHasElectricity;
+                    else if (key === 'grey') selectedHasGreyWater = !selectedHasGreyWater;
+                    else if (key === 'black') selectedHasBlackWater = !selectedHasBlackWater;
+                    else if (key === 'potable') selectedHasPotableWater = !selectedHasPotableWater;
+                    updateFormServicesUI();
+                }
+
+                document.querySelectorAll('[data-toggle-row]').forEach(function (row) {
+                    row.addEventListener('click', function () { toggleService(row.dataset.toggleRow); });
+                });
 
                 on('copyFormCoordsBtn', 'click', function () {
                     var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
                     if (isNaN(lat) || isNaN(lng)) return showToast('Introduce coordenadas válidas');
                     copyTextToClipboard(formatCoords(lat, lng), 'Coordenadas copiadas');
                 });
-                on('detectAddressBtn', 'click', async function () {
-                    var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
-                    if (isNaN(lat) || isNaN(lng)) return showToast('Introduce coordenadas válidas');
+
+                async function detectFromCoords(lat, lng, fromGps) {
                     if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
                     var addr = await reverseGeocode(lat, lng);
                     if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
-                    if (addr) { $('placeAddressInput').value = addr; showToast('Dirección detectada'); }
-                    else showToast('No se encontró dirección');
-                });
-                on('useMyGpsInFormBtn', 'click', async function () {
-                    if (userGpsCoords) {
-                        $('placeLatInput').value = Number(userGpsCoords.lat).toFixed(6);
-                        $('placeLngInput').value = Number(userGpsCoords.lng).toFixed(6);
+                    if (addr) {
+                        $('placeAddressInput').value = addr;
+                        showToast(fromGps ? 'Ubicación GPS y dirección detectadas' : 'Dirección detectada');
+                    } else {
+                        if (fromGps) $('placeAddressInput').value = formatCoords(lat, lng);
+                        showToast(fromGps ? 'Coordenadas GPS cargadas' : 'No se encontró dirección');
+                    }
+                }
+
+                on('detectAddressBtn', 'click', function () {
+                    if ('geolocation' in navigator) {
                         if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
-                        var addr = await reverseGeocode(userGpsCoords.lat, userGpsCoords.lng);
-                        if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
-                        $('placeAddressInput').value = addr || formatCoords(userGpsCoords.lat, userGpsCoords.lng);
-                        showToast('Coordenadas GPS cargadas');
-                    } else requestUserLocation(true);
+                        navigator.geolocation.getCurrentPosition(
+                            function (pos) {
+                                var lat = pos.coords.latitude, lng = pos.coords.longitude;
+                                userGpsCoords = { lat: lat, lng: lng };
+                                $('placeLatInput').value = Number(lat).toFixed(6);
+                                $('placeLngInput').value = Number(lng).toFixed(6);
+                                if (typeof pos.coords.accuracy === 'number' && !isNaN(pos.coords.accuracy) && $('placeAccuracyInput')) {
+                                    $('placeAccuracyInput').value = Math.round(pos.coords.accuracy);
+                                }
+                                if (typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude) && $('placeElevationInput')) {
+                                    $('placeElevationInput').value = Math.round(pos.coords.altitude);
+                                }
+                                setUserMarker(lat, lng);
+                                detectFromCoords(lat, lng, true);
+                            },
+                            function () {
+                                var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
+                                if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false);
+                                else {
+                                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                                    showToast('GPS no disponible. Introduce coordenadas o toca el mapa.');
+                                }
+                            },
+                            { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 }
+                        );
+                    } else {
+                        var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
+                        if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false);
+                        else showToast('Introduce coordenadas válidas');
+                    }
                 });
 
                 on('photoInput', 'change', async function (e) {
