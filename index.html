@@ -150,6 +150,14 @@
             color: rgba(255, 255, 255, 0.82);
         }
 
+        .splash-years {
+            margin-top: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            color: #c4f94d;
+        }
+
         .splash-bar-track {
             margin-top: 22px;
             width: 140px;
@@ -707,6 +715,7 @@
         </div>
         <h1 class="splash-title">Mis sitios</h1>
         <p class="splash-subtitle">SALIDAS EN AUTOCARAVANA</p>
+        <p id="splashYears" class="splash-years">2009 - 2026</p>
         <div class="splash-bar-track">
             <div class="splash-bar-fill"></div>
         </div>
@@ -796,10 +805,9 @@
         <div id="mapBottomControls" class="fixed left-4 right-4 safe-bottom-controls z-[1000] flex items-end justify-between pointer-events-none">
             <div class="flex flex-col items-start gap-2 pointer-events-none">
                 <button id="openListPillBtn" type="button" class="ios-glass pointer-events-auto flex items-center gap-2 px-4 h-11 rounded-full text-gray-900 font-semibold text-[14.5px] active:scale-95 transition-transform">
-                    <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-xs">🚐</span>
-                    <span id="listPillTitle">Mis sitios</span>
+                    <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-sm">🚐</span>
+                    <span id="listPillTitle">Lugares visitados</span>
                     <span id="placesCountBadge" class="bg-[#007AFF] text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
-                    <span id="photosCountPill" class="hidden bg-gray-900 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">📷 0</span>
                 </button>
             </div>
 
@@ -938,14 +946,14 @@
                         <input id="placeNameInput" type="text" required placeholder="Ej. Área AC Ripoll, Parking Puigcerdà..." class="w-full text-[15.5px] text-gray-900 placeholder-gray-400 outline-none bg-transparent" />
                     </div>
                     <div class="px-4 py-3 space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label id="placeVisitDateLabel" for="placeVisitDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha y hora de llegada</label>
-                                <input id="placeVisitDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                        <div id="formDatesGrid" class="grid grid-cols-2 gap-2.5">
+                            <div class="min-w-0 bg-gray-100/70 rounded-xl px-2.5 py-2">
+                                <label id="placeVisitDateLabel" for="placeVisitDateInput" class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5 truncate">Llegada</label>
+                                <input id="placeVisitDateInput" type="datetime-local" class="w-full min-w-0 text-[12.5px] sm:text-[13.5px] text-gray-800 outline-none bg-transparent" />
                             </div>
-                            <div id="formDepartureWrap">
-                                <label for="placeDepartureDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha y hora de salida</label>
-                                <input id="placeDepartureDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
+                            <div id="formDepartureWrap" class="min-w-0 bg-gray-100/70 rounded-xl px-2.5 py-2">
+                                <label for="placeDepartureDateInput" class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-0.5 truncate">Salida</label>
+                                <input id="placeDepartureDateInput" type="datetime-local" class="w-full min-w-0 text-[12.5px] sm:text-[13.5px] text-gray-800 outline-none bg-transparent" />
                             </div>
                         </div>
                         <div id="formNightsRow" class="flex items-center justify-between pt-2 border-t border-gray-100">
@@ -1360,7 +1368,7 @@
                 { id: 'montana',     label: 'Montaña',     icon: '⛰️', color: '#15803D' },
                 { id: 'restaurante', label: 'Restaurante', icon: '🍽️', color: '#EA580C' },
                 { id: 'interes',          label: 'Interés',            icon: '🏛️', color: '#7C3AED' },
-                { id: 'castillo_iglesia', label: 'Castillo / Iglesia', icon: '🏰', color: '#B45309' },
+                { id: 'monumento',        label: 'Monumento',          icon: '🏰', color: '#B45309' },
                 { id: 'casa',             label: 'Casa',               icon: '🏠', color: '#007AFF' },
                 { id: 'favorito',    label: 'Favorito',    icon: '⭐', color: '#F59E0B' },
                 { id: 'otros',       label: 'Otros',       icon: '📍', color: '#64748B' }
@@ -1512,7 +1520,7 @@
                 }
 
                 if ($('listPillVehicleIcon')) $('listPillVehicleIcon').textContent = isCar ? '🚗' : '🚐';
-                if ($('listPillTitle')) $('listPillTitle').textContent = isCar ? 'Coche' : 'Autocaravana';
+                if ($('listPillTitle')) $('listPillTitle').textContent = 'Lugares visitados';
 
                 var xlPill = $('excelVehiclePill');
                 if (xlPill) {
@@ -1653,8 +1661,8 @@
                 if (v.indexOf('camp') >= 0) return 'camping';
                 if (v.indexOf('mont') >= 0 || v.indexOf('natur') >= 0) return 'montana';
                 if (v.indexOf('rest') >= 0 || v.indexOf('comida') >= 0) return 'restaurante';
-                if (v.indexOf('castillo') >= 0 || v.indexOf('iglesia') >= 0 || v.indexOf('ermita') >= 0 || v.indexOf('catedral') >= 0 || v.indexOf('monasterio') >= 0) return 'castillo_iglesia';
-                if (v.indexOf('inter') >= 0 || v.indexOf('monum') >= 0) return 'interes';
+                if (v.indexOf('monum') >= 0 || v.indexOf('castillo') >= 0 || v.indexOf('iglesia') >= 0 || v.indexOf('ermita') >= 0 || v.indexOf('catedral') >= 0 || v.indexOf('monasterio') >= 0) return 'monumento';
+                if (v.indexOf('inter') >= 0) return 'interes';
                 if (v.indexOf('casa') >= 0 || v.indexOf('home') >= 0) return 'casa';
                 if (v.indexOf('fav') >= 0 || v.indexOf('star') >= 0) return 'favorito';
                 return 'otros';
@@ -1668,8 +1676,7 @@
                 if (c.indexOf('camping') >= 0) return 'camping';
                 if (c.indexOf('rest.') >= 0 || c.indexOf('restaurante') >= 0) return 'restaurante';
                 if (c.indexOf('teleferico') >= 0 || c.indexOf('estany') >= 0 || c.indexOf('pico') >= 0 || c.indexOf('montana') >= 0) return 'montana';
-                if (c.indexOf('castillo') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0) return 'castillo_iglesia';
-                if (c.indexOf('monumento') >= 0 || c.indexOf('romanico') >= 0) return 'interes';
+                if (c.indexOf('monumento') >= 0 || c.indexOf('castillo') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0 || c.indexOf('romanico') >= 0) return 'monumento';
                 return 'otros';
             }
 
@@ -2323,8 +2330,8 @@
                         : '<span class="inline-flex items-center gap-1 whitespace-nowrap font-semibold" style="color:' + cat.color + ';"><span>' + cat.icon + '</span><span>' + escapeHtml(cat.label) + '</span></span>';
 
                     var elecCell = p.hasElectricity
-                        ? '<button type="button" data-xl-elec="' + safeId + '" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-400 text-[11px] font-bold whitespace-nowrap active:scale-95">⚡ Sí</button>'
-                        : '<button type="button" data-xl-elec="' + safeId + '" class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200 text-[11px] font-semibold whitespace-nowrap active:scale-95">No</button>';
+                        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-400 text-[11px] font-bold whitespace-nowrap">⚡ Sí</span>'
+                        : '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200 text-[11px] font-semibold whitespace-nowrap">No</span>';
 
                     var photosCell = photos.length > 0
                         ? '<div class="flex items-center gap-1 whitespace-nowrap">' +
@@ -2374,18 +2381,7 @@
                 tbody.querySelectorAll('[data-xl-edit]').forEach(function (btn) {
                     btn.addEventListener('click', function (e) { e.stopPropagation(); openEditPlaceModal(btn.dataset.xlEdit); });
                 });
-                tbody.querySelectorAll('[data-xl-elec]').forEach(function (btn) {
-                    btn.addEventListener('click', async function (e) {
-                        e.stopPropagation();
-                        var p = savedPlaces.find(function (x) { return x.id === btn.dataset.xlElec; });
-                        if (!p) return;
-                        var updated = Object.assign({}, p, { hasElectricity: !p.hasElectricity });
-                        await storagePutPlace(updated);
-                        renderSavedMarkers();
-                        renderExcelTable();
-                        showToast(updated.hasElectricity ? '⚡ Marcado con luz' : 'Marcado sin luz', 1500);
-                    });
-                });
+
                 tbody.querySelectorAll('[data-xl-lb]').forEach(function (btn) {
                     btn.addEventListener('click', function (e) {
                         e.stopPropagation();
@@ -2442,7 +2438,6 @@
                         '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2.5">' +
                         '<div class="flex items-center justify-between gap-2">' +
                         '<span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">🚐 Servicios Autocaravana</span>' +
-                        '<button type="button" id="detailElecToggleBtn" class="px-2.5 py-1 rounded-lg text-[11.5px] font-bold active:scale-95 ' + (place.hasElectricity ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-700') + '">' + (place.hasElectricity ? '⚡ Con luz' : 'Activar luz') + '</button>' +
                         '</div>' +
                         '<div class="flex flex-wrap gap-1.5">' + servicePills + '</div>' +
                         priceHtml +
@@ -2500,14 +2495,7 @@
                     '</div>';
 
                 on('closeDetailInnerBtn', 'click', function () { closeOverlay('detailModal'); });
-                on('detailElecToggleBtn', 'click', async function () {
-                    var updated = Object.assign({}, place, { hasElectricity: !place.hasElectricity });
-                    await storagePutPlace(updated);
-                    renderSavedMarkers();
-                    renderExcelTable();
-                    openPlaceDetailSheet(updated.id);
-                    showToast(updated.hasElectricity ? '⚡ Marcado con luz' : 'Marcado sin luz', 1500);
-                });
+
                 on('copyCoordsBtn', 'click', function () { copyTextToClipboard(coordsStr, 'Coordenadas copiadas'); });
                 on('detailMapBtn', 'click', function () {
                     closeOverlay('detailModal');
@@ -2571,7 +2559,11 @@
                         (isCar ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
                 }
                 if ($('placeVisitDateLabel')) {
-                    $('placeVisitDateLabel').textContent = isCar ? 'Fecha y hora' : 'Fecha y hora de llegada';
+                    $('placeVisitDateLabel').textContent = isCar ? 'Fecha y hora' : 'Llegada';
+                }
+                if ($('formDatesGrid')) {
+                    $('formDatesGrid').classList.toggle('grid-cols-1', isCar);
+                    $('formDatesGrid').classList.toggle('grid-cols-2', !isCar);
                 }
                 if ($('formDepartureWrap')) $('formDepartureWrap').classList.toggle('hidden', isCar);
                 if ($('formNightsRow')) $('formNightsRow').classList.toggle('hidden', isCar);
@@ -3830,6 +3822,7 @@
 
             function boot() {
                 try { applyBrandLogo(); } catch (e) {}
+                try { if ($('splashYears')) $('splashYears').textContent = '2009 - ' + new Date().getFullYear(); } catch (e) {}
 
                 if (splashTimer) clearTimeout(splashTimer);
                 splashTimer = setTimeout(function () {
