@@ -208,7 +208,92 @@
             margin: 0 auto;
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .top-right-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .vehicle-indicator-btn {
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(11, 37, 69, 0.14);
+            background: #F1F5F9;
+            color: #0F172A;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+            white-space: nowrap;
+        }
+        .vehicle-indicator-btn:active { transform: scale(0.93); }
+        .vehicle-indicator-btn.mode-ac {
+            background: #EFF6FF;
+            border-color: #93C5FD;
+            color: #104191;
+        }
+        .vehicle-indicator-btn.mode-car {
+            background: #ECFDF5;
+            border-color: #6EE7B7;
+            color: #065F46;
+        }
+
+        .hamburger-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: #F3F4F6;
+            color: #111827;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.14s ease, background-color 0.18s ease;
+            flex-shrink: 0;
+        }
+        .hamburger-btn:active { transform: scale(0.92); }
+        .hamburger-btn.open {
+            background: #007AFF;
+            color: #FFFFFF;
+            border-color: #007AFF;
+        }
+
+        #headerMenuBackdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1150;
+            display: none;
+            background: rgba(15, 23, 42, 0.18);
+        }
+        #headerMenuBackdrop.open { display: block; }
+
+        #headerDropdownMenu {
+            position: fixed;
+            top: calc(var(--safe-top) + 52px);
+            right: 12px;
+            z-index: 1160;
+            width: 248px;
+            border-radius: 18px;
+            padding: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            animation: menuDropIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        #headerDropdownMenu.open { display: flex; }
+        @keyframes menuDropIn {
+            from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .top-brand-btn {
@@ -594,7 +679,7 @@
 
     <!-- ==================== CONTENEDOR PRINCIPAL ==================== -->
     <div id="app">
-        <!-- Cabecera fija superior: Logo a la izquierda + Lista | Mapa compacto -->
+        <!-- Cabecera fija superior: Logo + Lista|Mapa + Indicador Vehículo + Menú Hamburguesa -->
         <nav id="topModeBar" aria-label="Navegación principal">
             <div class="top-bar-inner">
                 <button id="headerLogoBtn" type="button" class="top-brand-btn" aria-label="Salidas en Autocaravana" title="Salidas en Autocaravana">
@@ -604,8 +689,45 @@
                     <button id="segListBtn" type="button" role="tab" aria-selected="false" class="ios-seg-btn">Lista</button>
                     <button id="segMapBtn" type="button" role="tab" aria-selected="true" class="ios-seg-btn active">Mapa</button>
                 </div>
+                <div class="top-right-actions">
+                    <button id="headerVehicleBtn" type="button" class="vehicle-indicator-btn mode-ac" aria-label="Cambiar entre Autocaravana y Coche" title="Cambiar entre Autocaravana y Coche">
+                        <span id="headerVehicleIcon" class="text-[16px] leading-none">🚐</span>
+                        <span id="headerVehicleLabel" class="hidden sm:inline">AC</span>
+                    </button>
+                    <button id="headerMenuBtn" type="button" class="hamburger-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="headerDropdownMenu" title="Menú">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" viewBox="0 0 24 24">
+                            <path d="M4 7h16M4 12h16M4 17h16" />
+                        </svg>
+                    </button>
+                </div>
             </div>
         </nav>
+
+        <!-- Menú desplegable de la cabecera -->
+        <div id="headerMenuBackdrop"></div>
+        <div id="headerDropdownMenu" class="ios-glass" role="menu" aria-label="Menú principal">
+            <div class="px-2.5 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Vehículo activo</div>
+            <button id="menuSelectAcBtn" type="button" role="menuitem" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-gray-800 hover:bg-black/5 active:scale-[0.98] transition-all">
+                <span class="flex items-center gap-2"><span class="text-base">🚐</span><span>Autocaravana</span></span>
+                <span class="flex items-center gap-1.5">
+                    <span id="menuAcCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-[#104191]">0</span>
+                    <span id="menuAcCheck" class="text-[#007AFF] font-bold">✓</span>
+                </span>
+            </button>
+            <button id="menuSelectCarBtn" type="button" role="menuitem" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-gray-800 hover:bg-black/5 active:scale-[0.98] transition-all">
+                <span class="flex items-center gap-2"><span class="text-base">🚗</span><span>Coche</span></span>
+                <span class="flex items-center gap-1.5">
+                    <span id="menuCarCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+                    <span id="menuCarCheck" class="hidden text-emerald-600 font-bold">✓</span>
+                </span>
+            </button>
+            <div class="my-1 border-t border-gray-200/80"></div>
+            <div class="px-2.5 pt-0.5 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Archivos</div>
+            <button id="menuIoBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10 active:scale-[0.98] transition-all">
+                <span class="text-base font-bold">⇄</span>
+                <span>Importar / Exportar</span>
+            </button>
+        </div>
 
         <!-- Mapa Leaflet -->
         <div id="map" role="application" aria-label="Mapa interactivo de Mis sitios"></div>
@@ -638,13 +760,9 @@
         <!-- Controles inferiores flotantes (solo vista Mapa) -->
         <div id="mapBottomControls" class="fixed left-4 right-4 safe-bottom-controls z-[1000] flex items-end justify-between pointer-events-none">
             <div class="flex flex-col items-start gap-2 pointer-events-none">
-                <button id="openIoBtn" type="button" class="ios-glass pointer-events-auto flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#007AFF] font-semibold text-[13px] active:scale-95 transition-transform">
-                    <span>⇄</span>
-                    <span>Importar / Exportar</span>
-                </button>
                 <button id="openListPillBtn" type="button" class="ios-glass pointer-events-auto flex items-center gap-2 px-4 h-11 rounded-full text-gray-900 font-semibold text-[14.5px] active:scale-95 transition-transform">
-                    <span class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-xs">📍</span>
-                    <span>Mis sitios</span>
+                    <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-xs">🚐</span>
+                    <span id="listPillTitle">Mis sitios</span>
                     <span id="placesCountBadge" class="bg-[#007AFF] text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
                     <span id="photosCountPill" class="hidden bg-gray-900 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">📷 0</span>
                 </button>
@@ -688,6 +806,7 @@
         <section id="listView" aria-label="Tabla de lugares tipo Excel">
             <div class="bg-white border-b border-gray-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
+                    <span id="excelVehiclePill" class="px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-blue-50 text-[#104191] border border-blue-200 whitespace-nowrap">🚐 Autocaravana</span>
                     <span id="excelCountLabel" class="text-[12.5px] font-bold text-gray-800 whitespace-nowrap">Mostrando 0 de 0 lugares</span>
                     <button id="excelClearFiltersBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-gray-100 text-gray-600 border border-gray-200 active:scale-95">Limpiar filtros</button>
                 </div>
@@ -792,6 +911,14 @@
                             <label for="placeCreationDateInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fecha de creación</label>
                             <input id="placeCreationDateInput" type="datetime-local" class="w-full text-[14px] text-gray-800 outline-none bg-transparent" />
                         </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Tipo de vehículo</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="formVehicleAcBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95">🚐 Autocaravana</button>
+                        <button type="button" id="formVehicleCarBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95">🚗 Coche</button>
                     </div>
                 </div>
 
@@ -911,30 +1038,63 @@
                             <div class="text-[11px] opacity-80">Enriquecer existentes</div>
                         </button>
                         <button type="button" data-import-mode="replace" class="import-mode-btn py-2.5 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-left">
-                            <div class="text-[13px] font-bold">Reemplazar todo</div>
-                            <div class="text-[11px] opacity-80">Sustituir actuales</div>
+                            <div class="text-[13px] font-bold">Reemplazar</div>
+                            <div class="text-[11px] opacity-80">Solo el vehículo elegido</div>
                         </button>
                     </div>
                 </div>
 
                 <div class="bg-gray-200/70 p-1 rounded-xl grid grid-cols-2 gap-1">
-                    <button type="button" id="tabImportFileBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold bg-white text-gray-900 shadow-sm">📂 Archivos</button>
+                    <button type="button" id="tabImportFileBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold bg-white text-gray-900 shadow-sm">📂 Archivos (2 tipos)</button>
                     <button type="button" id="tabImportPasteBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold text-gray-600">📋 Pegar XML / GPX</button>
                 </div>
 
-                <div id="importFileSection" class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 text-center space-y-3">
-                    <div class="w-11 h-11 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center text-2xl mx-auto">📂</div>
-                    <div>
-                        <h3 class="text-[14.5px] font-semibold text-gray-900">Selecciona uno o varios archivos</h3>
-                        <p class="text-[12px] text-gray-500 mt-0.5">Compatible con <strong>.mpgroup</strong> (MyPlaces con fotos), <strong>.xml (&lt;mpGroup&gt;)</strong> y <strong>.gpx</strong>. No se admiten archivos JSON.</p>
+                <div id="importFileSection" class="space-y-3">
+                    <!-- Archivo 1: Autocaravana -->
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#104191] flex items-center justify-center text-xl shrink-0">🚐</div>
+                                <div>
+                                    <h3 class="text-[14.5px] font-bold text-gray-900 leading-tight">Coordenadas Autocaravana</h3>
+                                    <p class="text-[11.5px] text-gray-500">Compatible con .mpgroup, .xml y .gpx</p>
+                                </div>
+                            </div>
+                            <span id="importAcCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#104191] shrink-0">0 sitios</span>
+                        </div>
+                        <label for="importAcFileInput" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#007AFF] text-white font-semibold text-[13.5px] shadow-sm active:scale-95 cursor-pointer">
+                            <span>🚐</span><span>Cargar archivo Autocaravana</span>
+                        </label>
+                        <input id="importAcFileInput" type="file" multiple class="hidden" />
                     </div>
-                    <label for="importFileInput" class="inline-flex items-center justify-center w-full py-3 px-4 rounded-xl bg-[#007AFF] text-white font-semibold text-[14.5px] shadow-sm active:scale-95 cursor-pointer">
-                        Elegir archivos (.mpgroup / .xml / .gpx)
-                    </label>
-                    <input id="importFileInput" type="file" multiple class="hidden" />
+
+                    <!-- Archivo 2: Coche -->
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl shrink-0">🚗</div>
+                                <div>
+                                    <h3 class="text-[14.5px] font-bold text-gray-900 leading-tight">Coordenadas Coche</h3>
+                                    <p class="text-[11.5px] text-gray-500">Compatible con .mpgroup, .xml y .gpx</p>
+                                </div>
+                            </div>
+                            <span id="importCarCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">0 sitios</span>
+                        </div>
+                        <label for="importCarFileInput" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-semibold text-[13.5px] shadow-sm active:scale-95 cursor-pointer">
+                            <span>🚗</span><span>Cargar archivo Coche</span>
+                        </label>
+                        <input id="importCarFileInput" type="file" multiple class="hidden" />
+                    </div>
                 </div>
 
                 <div id="importPasteSection" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-3">
+                    <div>
+                        <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Destino del texto pegado</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-paste-vehicle="autocaravana" class="paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-[12.5px] font-bold">🚐 Autocaravana</button>
+                            <button type="button" data-paste-vehicle="coche" class="paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12.5px] font-bold">🚗 Coche</button>
+                        </div>
+                    </div>
                     <label for="importPasteTextarea" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Pega el contenido XML (&lt;mpGroup&gt;) o GPX</label>
                     <textarea id="importPasteTextarea" rows="5" placeholder="&lt;?xml version=&quot;1.0&quot;?&gt;&#10;&lt;mpGroup&gt;...&lt;/mpGroup&gt;" class="w-full rounded-xl bg-gray-100/80 p-3 text-[12.5px] font-mono text-gray-800 placeholder-gray-400 outline-none focus:ring-2 focus:ring-[#007AFF]/40 resize-none"></textarea>
                     <button type="button" id="importPastedTextBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#007AFF] text-white font-semibold text-[14.5px] shadow-sm active:scale-95">Importar texto pegado</button>
@@ -953,41 +1113,63 @@
                 <div id="importStatusBox" class="hidden rounded-2xl p-3.5 text-[13px] leading-snug font-medium whitespace-pre-line"></div>
             </div>
 
-            <!-- Panel Exportar -->
-            <div id="ioExportPane" class="hidden p-4 space-y-3.5 overflow-y-auto safe-sheet-bottom">
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 grid grid-cols-3 divide-x divide-gray-100 text-center">
-                    <div><div id="exportStatPlaces" class="text-lg font-bold text-gray-900">0</div><div class="text-[11px] text-gray-500 font-medium">Sitios</div></div>
-                    <div><div id="exportStatPhotos" class="text-lg font-bold text-[#007AFF]">0</div><div class="text-[11px] text-gray-500 font-medium">Fotos</div></div>
-                    <div><div id="exportStatSize" class="text-lg font-bold text-gray-900">0 KB</div><div class="text-[11px] text-gray-500 font-medium">Tamaño aprox.</div></div>
-                </div>
-
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-2.5">
-                    <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#007AFF] flex items-center justify-center text-xl shrink-0">📄</div>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="text-[15px] font-semibold text-gray-900">XML MyPlaces (&lt;mpGroup&gt;)</h3>
-                            <p class="text-[12px] text-gray-500 leading-snug mt-0.5">Incluye todos los campos, indicador de luz y fotos.</p>
+            <!-- Panel Exportar (2 archivos: Autocaravana y Coche) -->
+            <div id="ioExportPane" class="hidden p-4 space-y-4 overflow-y-auto safe-sheet-bottom">
+                <!-- Bloque Exportar Autocaravana -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-200/80 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#104191] flex items-center justify-center text-xl shrink-0">🚐</div>
+                            <div>
+                                <h3 class="text-[15px] font-bold text-gray-900 leading-tight">Coordenadas Autocaravana</h3>
+                                <p id="exportAcMeta" class="text-[11.5px] text-gray-500">0 sitios · 0 fotos · 0 KB</p>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="downloadXmlBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-[#007AFF] text-white text-[13px] font-semibold active:scale-95">Descargar .xml</button>
-                        <button type="button" id="shareXmlBtn" class="hidden py-2.5 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] text-[13px] font-semibold active:scale-95">Compartir</button>
-                        <button type="button" id="copyXmlBtn" class="py-2.5 px-3 rounded-xl bg-gray-100 text-gray-700 text-[13px] font-semibold active:scale-95">Copiar</button>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">XML MyPlaces (con fotos)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadAcXmlBtn" class="flex-1 py-2 px-3 rounded-xl bg-[#007AFF] text-white text-[12.5px] font-semibold active:scale-95">Descargar .xml</button>
+                            <button type="button" id="shareAcXmlBtn" class="hidden py-2 px-3 rounded-xl bg-[#007AFF]/10 text-[#007AFF] text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyAcXmlBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">GPX (.gpx agrupado)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadAcGpxBtn" class="flex-1 py-2 px-3 rounded-xl bg-blue-900 text-white text-[12.5px] font-semibold active:scale-95">Descargar .gpx</button>
+                            <button type="button" id="shareAcGpxBtn" class="hidden py-2 px-3 rounded-xl bg-blue-50 text-blue-900 text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyAcGpxBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-2.5">
-                    <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">🧭</div>
-                        <div class="flex-1 min-w-0">
-                            <h3 class="text-[15px] font-semibold text-gray-900">GPX (.gpx agrupado)</h3>
-                            <p class="text-[12px] text-gray-500 leading-snug mt-0.5">Estándar GPX 1.0 agrupado por colección.</p>
+                <!-- Bloque Exportar Coche -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/80 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl shrink-0">🚗</div>
+                            <div>
+                                <h3 class="text-[15px] font-bold text-gray-900 leading-tight">Coordenadas Coche</h3>
+                                <p id="exportCarMeta" class="text-[11.5px] text-gray-500">0 sitios · 0 fotos · 0 KB</p>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="downloadGpxBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold active:scale-95">Descargar .gpx</button>
-                        <button type="button" id="shareGpxBtn" class="hidden py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 text-[13px] font-semibold active:scale-95">Compartir</button>
-                        <button type="button" id="copyGpxBtn" class="py-2.5 px-3 rounded-xl bg-gray-100 text-gray-700 text-[13px] font-semibold active:scale-95">Copiar</button>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">XML MyPlaces (con fotos)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadCarXmlBtn" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-[12.5px] font-semibold active:scale-95">Descargar .xml</button>
+                            <button type="button" id="shareCarXmlBtn" class="hidden py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyCarXmlBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">GPX (.gpx agrupado)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadCarGpxBtn" class="flex-1 py-2 px-3 rounded-xl bg-teal-700 text-white text-[12.5px] font-semibold active:scale-95">Descargar .gpx</button>
+                            <button type="button" id="shareCarGpxBtn" class="hidden py-2 px-3 rounded-xl bg-teal-50 text-teal-800 text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyCarGpxBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1079,6 +1261,7 @@
             var LEGACY_KEYS = ['mis_lugares_ios_v1', 'mis_lugares_data'];
             var LAYER_KEY = 'mis_lugares_layer_v1';
             var LAST_VIEW_KEY = 'mis_lugares_last_view_v1';
+            var VEHICLE_KEY = 'mis_lugares_vehicle_v1';
             var FALLBACK_COORDS = { lat: 40.4168, lng: -3.7038, zoom: 6 };
 
             var MAP_LAYERS = {
@@ -1125,7 +1308,16 @@
             var initialView = getInitialCenter();
             var userGpsCoords = null;
             var activeLocation = { lat: initialView.lat, lng: initialView.lng, address: '' };
+            var allPlaces = [];
             var savedPlaces = [];
+            var activeVehicle = (function () {
+                try {
+                    var v = localStorage.getItem(VEHICLE_KEY);
+                    return v === 'coche' ? 'coche' : 'autocaravana';
+                } catch (e) { return 'autocaravana'; }
+            })();
+            var selectedFormVehicle = activeVehicle;
+            var pasteTargetVehicle = activeVehicle;
             var currentFormPhotos = [];
             var selectedCategoryId = 'area_ac';
             var selectedHasElectricity = false;
@@ -1153,6 +1345,112 @@
             /* 4. CONTROL DE MODALES Y VISTAS */
             function openOverlay(id) { var el = $(id); if (el) el.classList.add('open'); }
             function closeOverlay(id) { var el = $(id); if (el) el.classList.remove('open'); }
+
+            function normalizeVehicleType(raw) {
+                var v = String(raw || '').toLowerCase().trim();
+                if (v === 'coche' || v === 'car' || v === 'auto' || v === 'turismo') return 'coche';
+                return 'autocaravana';
+            }
+
+            function getVehicleLabel(v) {
+                return normalizeVehicleType(v) === 'coche' ? 'Coche' : 'Autocaravana';
+            }
+
+            function getVehicleIcon(v) {
+                return normalizeVehicleType(v) === 'coche' ? '🚗' : '🚐';
+            }
+
+            function getPlacesForVehicle(v) {
+                var target = normalizeVehicleType(v);
+                return allPlaces.filter(function (p) { return normalizeVehicleType(p.vehicleType) === target; });
+            }
+
+            function syncActivePlaces() {
+                savedPlaces = getPlacesForVehicle(activeVehicle);
+            }
+
+            function closeHeaderMenu() {
+                if ($('headerDropdownMenu')) $('headerDropdownMenu').classList.remove('open');
+                if ($('headerMenuBackdrop')) $('headerMenuBackdrop').classList.remove('open');
+                if ($('headerMenuBtn')) {
+                    $('headerMenuBtn').classList.remove('open');
+                    $('headerMenuBtn').setAttribute('aria-expanded', 'false');
+                }
+            }
+
+            function toggleHeaderMenu() {
+                var menu = $('headerDropdownMenu');
+                if (!menu) return;
+                var willOpen = !menu.classList.contains('open');
+                if (willOpen) {
+                    if ($('layerMenu')) $('layerMenu').classList.add('hidden');
+                    if ($('searchResults')) $('searchResults').classList.add('hidden');
+                    updateVehicleUI();
+                    menu.classList.add('open');
+                    if ($('headerMenuBackdrop')) $('headerMenuBackdrop').classList.add('open');
+                    if ($('headerMenuBtn')) {
+                        $('headerMenuBtn').classList.add('open');
+                        $('headerMenuBtn').setAttribute('aria-expanded', 'true');
+                    }
+                } else {
+                    closeHeaderMenu();
+                }
+            }
+
+            function updateVehicleUI() {
+                var isCar = activeVehicle === 'coche';
+                var acCount = getPlacesForVehicle('autocaravana').length;
+                var carCount = getPlacesForVehicle('coche').length;
+
+                var vBtn = $('headerVehicleBtn');
+                if (vBtn) {
+                    vBtn.classList.toggle('mode-car', isCar);
+                    vBtn.classList.toggle('mode-ac', !isCar);
+                    vBtn.title = isCar ? 'Modo Coche (pulsa para cambiar a Autocaravana)' : 'Modo Autocaravana (pulsa para cambiar a Coche)';
+                }
+                if ($('headerVehicleIcon')) $('headerVehicleIcon').textContent = isCar ? '🚗' : '🚐';
+                if ($('headerVehicleLabel')) $('headerVehicleLabel').textContent = isCar ? 'Coche' : 'AC';
+
+                if ($('menuAcCount')) $('menuAcCount').textContent = acCount;
+                if ($('menuCarCount')) $('menuCarCount').textContent = carCount;
+                if ($('menuAcCheck')) $('menuAcCheck').classList.toggle('hidden', isCar);
+                if ($('menuCarCheck')) $('menuCarCheck').classList.toggle('hidden', !isCar);
+                if ($('menuSelectAcBtn')) {
+                    $('menuSelectAcBtn').classList.toggle('bg-blue-50/80', !isCar);
+                    $('menuSelectAcBtn').classList.toggle('text-[#104191]', !isCar);
+                }
+                if ($('menuSelectCarBtn')) {
+                    $('menuSelectCarBtn').classList.toggle('bg-emerald-50/80', isCar);
+                    $('menuSelectCarBtn').classList.toggle('text-emerald-800', isCar);
+                }
+
+                if ($('listPillVehicleIcon')) $('listPillVehicleIcon').textContent = isCar ? '🚗' : '🚐';
+                if ($('listPillTitle')) $('listPillTitle').textContent = isCar ? 'Coche' : 'Autocaravana';
+
+                var xlPill = $('excelVehiclePill');
+                if (xlPill) {
+                    xlPill.textContent = isCar ? '🚗 Coche' : '🚐 Autocaravana';
+                    xlPill.className = isCar
+                        ? 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap'
+                        : 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-blue-50 text-[#104191] border border-blue-200 whitespace-nowrap';
+                }
+
+                if ($('importAcCountBadge')) $('importAcCountBadge').textContent = acCount + (acCount === 1 ? ' sitio' : ' sitios');
+                if ($('importCarCountBadge')) $('importCarCountBadge').textContent = carCount + (carCount === 1 ? ' sitio' : ' sitios');
+            }
+
+            function setActiveVehicle(vType, silent) {
+                var target = normalizeVehicleType(vType);
+                activeVehicle = target;
+                try { localStorage.setItem(VEHICLE_KEY, activeVehicle); } catch (e) {}
+                syncActivePlaces();
+                updateVehicleUI();
+                renderSavedMarkers();
+                renderExcelTable();
+                if (!silent) {
+                    showToast('Modo activo: ' + getVehicleIcon(activeVehicle) + ' ' + getVehicleLabel(activeVehicle) + ' (' + savedPlaces.length + ')', 1800);
+                }
+            }
 
             function switchViewMode(mode) {
                 activeViewMode = (mode === 'list') ? 'list' : 'map';
@@ -1385,6 +1683,7 @@
                     accuracy: (accNum !== null && accNum >= 0) ? accNum : null,
                     elevation: (item.elevation !== undefined && item.elevation !== null && item.elevation !== '' && !isNaN(Number(item.elevation))) ? Number(item.elevation) : null,
                     pinColor: item.pinColor ? String(item.pinColor) : 'red',
+                    vehicleType: normalizeVehicleType(item.vehicleType),
                     category: normalizeCategory(item.category),
                     hasElectricity: Boolean(item.hasElectricity),
                     notes: item.notes ? String(item.notes) : '',
@@ -1433,9 +1732,9 @@
                                 list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
                                 resolve(list);
                             };
-                            req.onerror = function () { resolve(savedPlaces.slice()); };
+                            req.onerror = function () { resolve(allPlaces.slice()); };
                             return;
-                        } catch (e) { return resolve(savedPlaces.slice()); }
+                        } catch (e) { return resolve(allPlaces.slice()); }
                     }
                     if (storageBackend === 'localstorage') {
                         try {
@@ -1444,9 +1743,9 @@
                             var list = Array.isArray(parsed) ? parsed.map(normalizePlace) : [];
                             list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
                             return resolve(list);
-                        } catch (e) { return resolve(savedPlaces.slice()); }
+                        } catch (e) { return resolve(allPlaces.slice()); }
                     }
-                    resolve(savedPlaces.slice());
+                    resolve(allPlaces.slice());
                 });
             }
 
@@ -1469,27 +1768,30 @@
 
             function storagePutPlace(place) {
                 return new Promise(function (resolve) {
-                    var idx = savedPlaces.findIndex(function (p) { return p.id === place.id; });
-                    if (idx >= 0) savedPlaces[idx] = place; else savedPlaces.unshift(place);
-                    savedPlaces.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                    var norm = normalizePlace(place);
+                    var idx = allPlaces.findIndex(function (p) { return p.id === norm.id; });
+                    if (idx >= 0) allPlaces[idx] = norm; else allPlaces.unshift(norm);
+                    allPlaces.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                    syncActivePlaces();
 
                     if (storageBackend === 'indexeddb' && db) {
                         try {
                             var tx = db.transaction(STORE_NAME, 'readwrite');
-                            tx.objectStore(STORE_NAME).put(place);
+                            tx.objectStore(STORE_NAME).put(norm);
                             tx.oncomplete = function () { resolve(); };
-                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(savedPlaces); } resolve(); };
+                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(); };
                             return;
                         } catch (e) { return resolve(); }
                     }
-                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(savedPlaces);
+                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
                     resolve();
                 });
             }
 
             function storageDeletePlace(id) {
                 return new Promise(function (resolve) {
-                    savedPlaces = savedPlaces.filter(function (p) { return p.id !== id; });
+                    allPlaces = allPlaces.filter(function (p) { return p.id !== id; });
+                    syncActivePlaces();
                     if (storageBackend === 'indexeddb' && db) {
                         try {
                             var tx = db.transaction(STORE_NAME, 'readwrite');
@@ -1499,34 +1801,51 @@
                             return;
                         } catch (e) { return resolve(); }
                     }
-                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(savedPlaces);
+                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
                     resolve();
                 });
             }
 
-            function storageBulkSave(places, replaceAll) {
+            function storageBulkSave(places, replaceAll, targetVehicle) {
                 return new Promise(function (resolve) {
+                    var normalizedIncoming = places.map(function (p) {
+                        var copy = normalizePlace(p);
+                        if (targetVehicle) copy.vehicleType = normalizeVehicleType(targetVehicle);
+                        return copy;
+                    });
+
                     if (replaceAll) {
-                        savedPlaces = places.slice();
+                        if (targetVehicle) {
+                            var tv = normalizeVehicleType(targetVehicle);
+                            var others = allPlaces.filter(function (p) { return normalizeVehicleType(p.vehicleType) !== tv; });
+                            allPlaces = others.concat(normalizedIncoming);
+                        } else {
+                            allPlaces = normalizedIncoming.slice();
+                        }
                     } else {
-                        var mapById = new Map(savedPlaces.map(function (p) { return [p.id, p]; }));
-                        places.forEach(function (p) { mapById.set(p.id, p); });
-                        savedPlaces = Array.from(mapById.values());
+                        var mapById = new Map(allPlaces.map(function (p) { return [p.id, p]; }));
+                        normalizedIncoming.forEach(function (p) { mapById.set(p.id, p); });
+                        allPlaces = Array.from(mapById.values());
                     }
-                    savedPlaces.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                    allPlaces.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                    syncActivePlaces();
 
                     if (storageBackend === 'indexeddb' && db) {
                         try {
                             var tx = db.transaction(STORE_NAME, 'readwrite');
                             var store = tx.objectStore(STORE_NAME);
-                            if (replaceAll) store.clear();
-                            places.forEach(function (p) { store.put(p); });
+                            if (replaceAll) {
+                                store.clear();
+                                allPlaces.forEach(function (p) { store.put(p); });
+                            } else {
+                                normalizedIncoming.forEach(function (p) { store.put(p); });
+                            }
                             tx.oncomplete = function () { resolve(); };
-                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(savedPlaces); } resolve(); };
+                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(); };
                             return;
                         } catch (e) { return resolve(); }
                     }
-                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(savedPlaces);
+                    if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
                     resolve();
                 });
             }
@@ -1693,6 +2012,7 @@
 
             /* 10. MARCADORES, CONTADORES Y TABLA EXCEL */
             function updateCountsAndGroupsUI() {
+                updateVehicleUI();
                 var count = savedPlaces.length;
                 var totalPhotos = savedPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
                 if ($('placesCountBadge')) $('placesCountBadge').textContent = count;
@@ -2104,6 +2424,18 @@
             }
 
             /* 12. FORMULARIO */
+            function updateFormVehicleUI() {
+                var isCar = selectedFormVehicle === 'coche';
+                if ($('formVehicleAcBtn')) {
+                    $('formVehicleAcBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
+                        (!isCar ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#104191] shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
+                }
+                if ($('formVehicleCarBtn')) {
+                    $('formVehicleCarBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
+                        (isCar ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
+                }
+            }
+
             function updateFormElectricityUI() {
                 if ($('formElecNoBtn')) {
                     $('formElecNoBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-semibold transition-all active:scale-95 ' +
@@ -2170,9 +2502,11 @@
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = '';
-                selectedCategoryId = 'area_ac';
+                selectedFormVehicle = activeVehicle;
+                selectedCategoryId = activeVehicle === 'coche' ? 'parking' : 'area_ac';
                 selectedHasElectricity = false;
                 currentFormPhotos = [];
+                updateFormVehicleUI();
                 renderCategorySelector();
                 updateFormElectricityUI();
                 renderFormPhotosPreview();
@@ -2212,9 +2546,11 @@
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? p.accuracy : '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = (p.elevation !== null && p.elevation !== undefined) ? p.elevation : '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = p.notes || '';
-                selectedCategoryId = p.category || 'area_ac';
+                selectedFormVehicle = normalizeVehicleType(p.vehicleType);
+                selectedCategoryId = p.category || (selectedFormVehicle === 'coche' ? 'parking' : 'area_ac');
                 selectedHasElectricity = Boolean(p.hasElectricity);
                 currentFormPhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
+                updateFormVehicleUI();
                 renderCategorySelector();
                 updateFormElectricityUI();
                 renderFormPhotosPreview();
@@ -2230,7 +2566,7 @@
                 if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) { showToast('Coordenadas no válidas'); return; }
 
                 var existingId = $('editPlaceId') ? $('editPlaceId').value : '';
-                var existing = existingId ? savedPlaces.find(function (p) { return p.id === existingId; }) : null;
+                var existing = existingId ? allPlaces.find(function (p) { return p.id === existingId; }) : null;
                 var elevRaw = $('placeElevationInput') ? $('placeElevationInput').value.trim() : '';
                 var accRaw = $('placeAccuracyInput') ? $('placeAccuracyInput').value.trim() : '';
                 var accVal = accRaw !== '' && !isNaN(parseFloat(accRaw)) && parseFloat(accRaw) >= 0 ? parseFloat(accRaw) : null;
@@ -2247,6 +2583,7 @@
                     accuracy: accVal,
                     elevation: elevRaw !== '' && !isNaN(parseFloat(elevRaw)) ? parseFloat(elevRaw) : null,
                     pinColor: (existing && existing.pinColor) ? existing.pinColor : 'red',
+                    vehicleType: normalizeVehicleType(selectedFormVehicle),
                     category: selectedCategoryId,
                     hasElectricity: Boolean(selectedHasElectricity),
                     notes: $('placeNotesInput') ? $('placeNotesInput').value.trim() : '',
@@ -2310,7 +2647,7 @@
                         '\n            <latitude>' + Number(p.lat).toFixed(6) + '</latitude>\n            <longitude>' + Number(p.lng).toFixed(6) + '</longitude>' +
                         '\n            <elevation>' + (p.elevation !== null && p.elevation !== undefined ? p.elevation : '') + '</elevation>' +
                         '\n            <accuracyUnit>meters</accuracyUnit>\n            <accuracy>' + accStr + '</accuracy>' +
-                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n        </place>';
+                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n        </place>';
                 }).join('\n');
                 var grpTitle = (places.length && places[0].group) ? places[0].group : 'Mis sitios';
                 return '<?xml version="1.0" encoding="utf-8" ?>\n<mpGroup>\n    <app>MyPlaces</app>\n    <appVersion>2.3.7</appVersion>\n    <formatVersion>2.3</formatVersion>\n    <exportDate>' + exportDate + '</exportDate>\n    <title>' + escapeXml(grpTitle) + '</title>\n    <subTitle></subTitle>\n    <places>' + (items ? '\n' + items + '\n    ' : '') + '</places>\n</mpGroup>';
@@ -2851,37 +3188,45 @@
                 return { list: result, addedCount: addedCount, updatedCount: updatedCount };
             }
 
-            async function finalizeImportList(list, groups, meta) {
+            async function finalizeImportList(list, groups, meta, targetVehicle) {
+                var tv = normalizeVehicleType(targetVehicle || activeVehicle);
+                var taggedList = list.map(function (p) { return Object.assign({}, p, { vehicleType: tv }); });
                 var addedCount = 0, updatedCount = 0;
+
                 if (importMode === 'replace') {
-                    var dedup = mergePlacesIntoList([], list);
+                    var dedup = mergePlacesIntoList([], taggedList);
                     addedCount = dedup.list.length;
-                    await storageBulkSave(dedup.list, true);
+                    await storageBulkSave(dedup.list, true, tv);
                 } else {
-                    var merged = mergePlacesIntoList(savedPlaces, list);
+                    var existingForVehicle = getPlacesForVehicle(tv);
+                    var merged = mergePlacesIntoList(existingForVehicle, taggedList);
                     addedCount = merged.addedCount;
                     updatedCount = merged.updatedCount;
-                    if (merged.list.length) await storageBulkSave(merged.list, true);
+                    if (merged.list.length) await storageBulkSave(merged.list, true, tv);
                 }
 
+                activeVehicle = tv;
+                try { localStorage.setItem(VEHICLE_KEY, activeVehicle); } catch (e) {}
+                syncActivePlaces();
+                updateVehicleUI();
                 renderSavedMarkers();
                 renderExcelTable();
 
-                var photosCount = list.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
-                var parts = [];
+                var photosCount = taggedList.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
+                var parts = [getVehicleIcon(tv) + ' ' + getVehicleLabel(tv)];
                 if (meta && meta.totalFiles > 1) parts.push(meta.okFiles + ' de ' + meta.totalFiles + ' archivos');
                 if (addedCount) parts.push(addedCount + (addedCount === 1 ? ' lugar importado' : ' lugares importados'));
                 if (updatedCount) parts.push(updatedCount + (updatedCount === 1 ? ' actualizado' : ' actualizados'));
                 if (photosCount) parts.push(photosCount + (photosCount === 1 ? ' foto' : ' fotos'));
-                var summary = parts.join(', ') + (groups && groups.length ? ' (' + groups.join(', ') + ')' : '') + '.';
+                var summary = parts.join(' · ') + (groups && groups.length ? ' (' + groups.join(', ') + ')' : '') + '.';
                 if (meta && Array.isArray(meta.warnings) && meta.warnings.length) summary += '\nAvisos:\n• ' + meta.warnings.join('\n• ');
 
                 setImportProgress('Completado', 100, false);
                 showImportStatus(summary, (meta && meta.warnings && meta.warnings.length) ? 'warning' : 'success');
-                showToast(parts.join(', ') || 'Importación completada', 3000);
+                showToast(parts.join(' · ') || 'Importación completada', 3000);
 
-                if (list.length && map && typeof L !== 'undefined') {
-                    var bounds = L.latLngBounds(list.map(function (p) { return [p.lat, p.lng]; }));
+                if (taggedList.length && map && typeof L !== 'undefined') {
+                    var bounds = L.latLngBounds(taggedList.map(function (p) { return [p.lat, p.lng]; }));
                     setTimeout(function () {
                         closeOverlay('ioModal');
                         if (activeViewMode === 'map') map.fitBounds(bounds, { padding: [50, 80], maxZoom: 15 });
@@ -2889,7 +3234,7 @@
                 }
             }
 
-            async function processImportedText(raw) {
+            async function processImportedText(raw, targetVehicle) {
                 try {
                     var cleaned = String(raw || '').replace(/^\uFEFF/, '').trim();
                     if (!cleaned) { showImportStatus('El contenido está vacío.', 'warning'); return; }
@@ -2897,15 +3242,16 @@
                     if (cleaned[0] !== '<') { showImportStatus('Formato no reconocido. Solo .mpgroup, .xml (<mpGroup>) y .gpx.', 'error'); return; }
                     var res = parseXmlOrGpx(cleaned);
                     if (res.empty) { showImportStatus('El archivo XML/GPX no contiene ningún lugar.', 'warning'); return; }
-                    await finalizeImportList(res.places, res.groups, { totalFiles: 1, okFiles: 1, warnings: [] });
+                    await finalizeImportList(res.places, res.groups, { totalFiles: 1, okFiles: 1, warnings: [] }, targetVehicle);
                 } catch (err) {
                     setImportProgress('', 0, false);
                     showImportStatus(err.message || 'No se pudo procesar el texto.', 'error');
                 }
             }
 
-            async function processMultipleImportedFiles(files) {
+            async function processMultipleImportedFiles(files, targetVehicle) {
                 if (!files || !files.length) return;
+                var tv = normalizeVehicleType(targetVehicle || activeVehicle);
                 var total = files.length, batchPlaces = [], batchGroups = new Set(), warnings = [], okFiles = 0;
 
                 for (var i = 0; i < total; i++) {
@@ -2953,23 +3299,49 @@
                     showImportStatus(warnings.length ? ('No se pudo importar:\n• ' + warnings.join('\n• ')) : 'No se encontraron lugares válidos.', 'error');
                     return;
                 }
-                await finalizeImportList(batchPlaces, Array.from(batchGroups), { totalFiles: total, okFiles: okFiles, warnings: warnings });
+                await finalizeImportList(batchPlaces, Array.from(batchGroups), { totalFiles: total, okFiles: okFiles, warnings: warnings }, tv);
+            }
+
+            function updatePasteVehicleButtons() {
+                document.querySelectorAll('.paste-vehicle-btn').forEach(function (b) {
+                    var isCarBtn = b.dataset.pasteVehicle === 'coche';
+                    var act = b.dataset.pasteVehicle === pasteTargetVehicle;
+                    if (act) {
+                        b.className = 'paste-vehicle-btn py-2 px-3 rounded-xl border-2 text-[12.5px] font-bold ' +
+                            (isCarBtn ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]');
+                    } else {
+                        b.className = 'paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12.5px] font-bold';
+                    }
+                });
             }
 
             function openIoModal(tab) {
+                closeHeaderMenu();
                 var isExport = tab === 'export';
                 if ($('ioImportPane')) $('ioImportPane').classList.toggle('hidden', isExport);
                 if ($('ioExportPane')) $('ioExportPane').classList.toggle('hidden', !isExport);
                 if ($('ioTabImportBtn')) $('ioTabImportBtn').className = 'py-2 rounded-lg text-[13.5px] ' + (!isExport ? 'font-bold bg-white text-gray-900 shadow-sm' : 'font-semibold text-gray-600');
                 if ($('ioTabExportBtn')) $('ioTabExportBtn').className = 'py-2 rounded-lg text-[13.5px] ' + (isExport ? 'font-bold bg-white text-gray-900 shadow-sm' : 'font-semibold text-gray-600');
 
+                updateVehicleUI();
+                pasteTargetVehicle = activeVehicle;
+                updatePasteVehicleButtons();
+
                 if (isExport) {
-                    if ($('exportStatPlaces')) $('exportStatPlaces').textContent = savedPlaces.length;
-                    if ($('exportStatPhotos')) $('exportStatPhotos').textContent = savedPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
-                    if ($('exportStatSize')) $('exportStatSize').textContent = formatBytes(new Blob([buildMyPlacesXml(savedPlaces)]).size);
+                    var acPlaces = getPlacesForVehicle('autocaravana');
+                    var carPlaces = getPlacesForVehicle('coche');
+                    var acPhotos = acPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
+                    var carPhotos = carPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
+                    var acSize = formatBytes(new Blob([buildMyPlacesXml(acPlaces)]).size);
+                    var carSize = formatBytes(new Blob([buildMyPlacesXml(carPlaces)]).size);
+
+                    if ($('exportAcMeta')) $('exportAcMeta').textContent = acPlaces.length + ' sitios · ' + acPhotos + ' fotos · ' + acSize;
+                    if ($('exportCarMeta')) $('exportCarMeta').textContent = carPlaces.length + ' sitios · ' + carPhotos + ' fotos · ' + carSize;
+
                     var canShare = !!(navigator.share && navigator.canShare);
-                    if ($('shareXmlBtn')) $('shareXmlBtn').classList.toggle('hidden', !canShare);
-                    if ($('shareGpxBtn')) $('shareGpxBtn').classList.toggle('hidden', !canShare);
+                    ['shareAcXmlBtn', 'shareAcGpxBtn', 'shareCarXmlBtn', 'shareCarGpxBtn'].forEach(function (id) {
+                        if ($(id)) $(id).classList.toggle('hidden', !canShare);
+                    });
                 } else {
                     if ($('importStatusBox')) $('importStatusBox').classList.add('hidden');
                     setImportProgress('', 0, false);
@@ -2993,10 +3365,19 @@
                     }
                     showToast('Salidas en Autocaravana · Mis sitios', 1600);
                 });
-                on('segListBtn', 'click', function () { switchViewMode('list'); });
-                on('segMapBtn', 'click', function () { switchViewMode('map'); });
+                on('segListBtn', 'click', function () { closeHeaderMenu(); switchViewMode('list'); });
+                on('segMapBtn', 'click', function () { closeHeaderMenu(); switchViewMode('map'); });
                 on('openListPillBtn', 'click', function () { switchViewMode('list'); });
-                on('openIoBtn', 'click', function () { if ($('layerMenu')) $('layerMenu').classList.add('hidden'); openIoModal('import'); });
+
+                on('headerVehicleBtn', 'click', function () {
+                    closeHeaderMenu();
+                    setActiveVehicle(activeVehicle === 'autocaravana' ? 'coche' : 'autocaravana', false);
+                });
+                on('headerMenuBtn', 'click', function (e) { e.stopPropagation(); toggleHeaderMenu(); });
+                on('headerMenuBackdrop', 'click', closeHeaderMenu);
+                on('menuSelectAcBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('autocaravana', false); });
+                on('menuSelectCarBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('coche', false); });
+                on('menuIoBtn', 'click', function () { closeHeaderMenu(); openIoModal('import'); });
 
                 on('excelClearFiltersBtn', 'click', clearAllExcelFilters);
                 on('excelAddBtn', 'click', openAddPlaceModal);
@@ -3058,6 +3439,8 @@
                     else if (f) f.dispatchEvent(new Event('submit', { cancelable: true }));
                 });
                 on('placeForm', 'submit', handleFormSubmit);
+                on('formVehicleAcBtn', 'click', function () { selectedFormVehicle = 'autocaravana'; updateFormVehicleUI(); });
+                on('formVehicleCarBtn', 'click', function () { selectedFormVehicle = 'coche'; updateFormVehicleUI(); });
                 on('formElecNoBtn', 'click', function () { selectedHasElectricity = false; updateFormElectricityUI(); });
                 on('formElecYesBtn', 'click', function () { selectedHasElectricity = true; updateFormElectricityUI(); });
 
@@ -3111,13 +3494,26 @@
                 on('tabImportFileBtn', 'click', function () { switchImportSubTab(true); });
                 on('tabImportPasteBtn', 'click', function () { switchImportSubTab(false); });
 
-                on('importFileInput', 'change', async function (e) {
+                on('importAcFileInput', 'change', async function (e) {
                     var files = Array.from((e.target && e.target.files) ? e.target.files : []);
-                    $('importFileInput').value = '';
+                    $('importAcFileInput').value = '';
                     if (!files.length) return;
-                    await processMultipleImportedFiles(files);
+                    await processMultipleImportedFiles(files, 'autocaravana');
                 });
-                on('importPastedTextBtn', 'click', function () { processImportedText($('importPasteTextarea').value); });
+                on('importCarFileInput', 'change', async function (e) {
+                    var files = Array.from((e.target && e.target.files) ? e.target.files : []);
+                    $('importCarFileInput').value = '';
+                    if (!files.length) return;
+                    await processMultipleImportedFiles(files, 'coche');
+                });
+
+                document.querySelectorAll('.paste-vehicle-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        pasteTargetVehicle = normalizeVehicleType(btn.dataset.pasteVehicle);
+                        updatePasteVehicleButtons();
+                    });
+                });
+                on('importPastedTextBtn', 'click', function () { processImportedText($('importPasteTextarea').value, pasteTargetVehicle); });
 
                 document.querySelectorAll('.import-mode-btn').forEach(function (btn) {
                     btn.addEventListener('click', function () {
@@ -3130,13 +3526,41 @@
                     });
                 });
 
-                on('downloadXmlBtn', 'click', function () { triggerDownload(buildMyPlacesXml(savedPlaces), 'Lugares.xml', 'application/xml'); showToast('Lugares.xml descargado'); });
-                on('shareXmlBtn', 'click', function () { triggerShare(buildMyPlacesXml(savedPlaces), 'Lugares.xml', 'application/xml'); });
-                on('copyXmlBtn', 'click', function () { copyTextToClipboard(buildMyPlacesXml(savedPlaces), 'XML copiado'); });
+                function exportVehicleFile(vehicle, format, action) {
+                    var tv = normalizeVehicleType(vehicle);
+                    var list = getPlacesForVehicle(tv);
+                    var suffix = tv === 'coche' ? 'Coche' : 'Autocaravana';
+                    var suffixLower = tv === 'coche' ? 'coche' : 'autocaravana';
+                    var dateStr = new Date().toISOString().slice(0, 10);
 
-                on('downloadGpxBtn', 'click', function () { triggerDownload(buildGpxXml(savedPlaces), 'mis_sitios_' + new Date().toISOString().slice(0, 10) + '.gpx', 'application/gpx+xml'); showToast('GPX descargado'); });
-                on('shareGpxBtn', 'click', function () { triggerShare(buildGpxXml(savedPlaces), 'mis_sitios_' + new Date().toISOString().slice(0, 10) + '.gpx', 'application/gpx+xml'); });
-                on('copyGpxBtn', 'click', function () { copyTextToClipboard(buildGpxXml(savedPlaces), 'GPX copiado'); });
+                    if (format === 'xml') {
+                        var content = buildMyPlacesXml(list);
+                        var fname = 'Lugares_' + suffix + '.xml';
+                        if (action === 'download') { triggerDownload(content, fname, 'application/xml'); showToast(fname + ' descargado'); }
+                        else if (action === 'share') triggerShare(content, fname, 'application/xml');
+                        else copyTextToClipboard(content, 'XML ' + suffix + ' copiado');
+                    } else {
+                        var gpx = buildGpxXml(list);
+                        var gname = 'mis_sitios_' + suffixLower + '_' + dateStr + '.gpx';
+                        if (action === 'download') { triggerDownload(gpx, gname, 'application/gpx+xml'); showToast(gname + ' descargado'); }
+                        else if (action === 'share') triggerShare(gpx, gname, 'application/gpx+xml');
+                        else copyTextToClipboard(gpx, 'GPX ' + suffix + ' copiado');
+                    }
+                }
+
+                on('downloadAcXmlBtn', 'click', function () { exportVehicleFile('autocaravana', 'xml', 'download'); });
+                on('shareAcXmlBtn', 'click', function () { exportVehicleFile('autocaravana', 'xml', 'share'); });
+                on('copyAcXmlBtn', 'click', function () { exportVehicleFile('autocaravana', 'xml', 'copy'); });
+                on('downloadAcGpxBtn', 'click', function () { exportVehicleFile('autocaravana', 'gpx', 'download'); });
+                on('shareAcGpxBtn', 'click', function () { exportVehicleFile('autocaravana', 'gpx', 'share'); });
+                on('copyAcGpxBtn', 'click', function () { exportVehicleFile('autocaravana', 'gpx', 'copy'); });
+
+                on('downloadCarXmlBtn', 'click', function () { exportVehicleFile('coche', 'xml', 'download'); });
+                on('shareCarXmlBtn', 'click', function () { exportVehicleFile('coche', 'xml', 'share'); });
+                on('copyCarXmlBtn', 'click', function () { exportVehicleFile('coche', 'xml', 'copy'); });
+                on('downloadCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'download'); });
+                on('shareCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'share'); });
+                on('copyCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'copy'); });
 
                 on('closeLightboxBtn', 'click', closeLightbox);
                 on('lightbox', 'click', function (e) { if (e.target === $('lightbox')) closeLightbox(); });
@@ -3188,7 +3612,9 @@
                 initStorageBackend()
                     .then(function () { return storageGetAll(); })
                     .then(function (places) {
-                        savedPlaces = places;
+                        allPlaces = places;
+                        syncActivePlaces();
+                        updateVehicleUI();
                         renderSavedMarkers();
                         renderExcelTable();
                     })
