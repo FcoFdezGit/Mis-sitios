@@ -991,6 +991,7 @@
                             <th data-sort-col="coords" style="min-width:142px;">Coordenadas <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="accuracy" style="min-width:92px;">Precisión (m) <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="elevation" style="min-width:92px;">Altitud (m) <span class="sort-ind text-[10px] text-gray-400"></span></th>
+                            <th data-sort-col="temperature" style="min-width:92px;">🌡️ Temp <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="creationDate" style="min-width:132px;">Creación <span class="sort-ind text-[10px] text-gray-400"></span></th>
                         </tr>
                         <tr class="excel-filter-row">
@@ -1018,6 +1019,7 @@
                             <th><input type="text" id="fltCoords" data-flt-key="coords" placeholder="42.43..." class="excel-filter-input" /></th>
                             <th><input type="text" id="fltAccuracy" data-flt-key="accuracy" placeholder="Ej. 10" class="excel-filter-input" /></th>
                             <th><input type="text" id="fltElevation" data-flt-key="elevation" placeholder="Ej. 900" class="excel-filter-input" /></th>
+                            <th><input type="text" id="fltTemperature" data-flt-key="temperature" placeholder="Ej. 18" class="excel-filter-input" /></th>
                             <th><input type="text" id="fltCreation" data-flt-key="creationDate" placeholder="Ej. 2026" class="excel-filter-input" /></th>
                         </tr>
                     </thead>
@@ -1125,6 +1127,16 @@
                             <div class="bg-gray-100/80 rounded-xl px-3 py-2">
                                 <label for="placeElevationInput" class="block text-[10px] font-semibold uppercase text-gray-400">Altitud (m)</label>
                                 <input id="placeElevationInput" type="number" step="any" placeholder="Ej. 1200" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
+                            </div>
+                        </div>
+                        <div class="bg-sky-50/75 border border-sky-200/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <label for="placeTemperatureInput" class="block text-[10px] font-semibold uppercase text-sky-700/80">🌡️ Temperatura (°C)</label>
+                                <input id="placeTemperatureInput" type="number" step="0.1" placeholder="Ej. 18.5" class="w-full text-[14.5px] font-mono font-semibold text-gray-800 bg-transparent outline-none" />
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span id="tempLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Clima...</span>
+                                <button type="button" id="refreshTempBtn" title="Obtener temperatura actual en estas coordenadas" class="bg-white border border-sky-200 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">🌡️ Actual</button>
                             </div>
                         </div>
                     </div>
@@ -1619,7 +1631,7 @@
             var excelFilters = {
                 name: '', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
                 address: '', notes: '', photos: 'all', coords: '',
-                accuracy: '', elevation: '', creationDate: ''
+                accuracy: '', elevation: '', temperature: '', creationDate: ''
             };
 
             var toastTimer = null;
@@ -1789,6 +1801,7 @@
             }
 
             function formatCoords(lat, lng) { return Number(lat).toFixed(6) + ', ' + Number(lng).toFixed(6); }
+            function formatTempEs(val) { var n = Number(val); if (isNaN(n)) return ''; return n.toFixed(1).replace(/\.0$/, '').replace('.', ',') + ' °C'; }
             function formatBytes(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
             function stripAccents(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
             function escapeHtml(s) { return !s ? '' : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
@@ -1976,6 +1989,7 @@
                     lng: Number(item.lng),
                     accuracy: (accNum !== null && accNum >= 0) ? accNum : null,
                     elevation: (item.elevation !== undefined && item.elevation !== null && item.elevation !== '' && !isNaN(Number(item.elevation))) ? Number(item.elevation) : null,
+                    temperature: (item.temperature !== undefined && item.temperature !== null && item.temperature !== '' && !isNaN(Number(item.temperature))) ? Math.round(Number(item.temperature) * 10) / 10 : null,
                     pinColor: item.pinColor ? String(item.pinColor) : 'red',
                     vehicleType: normalizeVehicleType(item.vehicleType),
                     category: normalizeCategory(item.category),
@@ -2371,6 +2385,36 @@
                 return null;
             }
 
+            async function fetchCurrentTemperature(lat, lng) {
+                var nLat = Number(lat), nLng = Number(lng);
+                if (isNaN(nLat) || isNaN(nLng)) return null;
+
+                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5500) : null;
+                var opts = ctrl ? { signal: ctrl.signal, headers: { 'Accept': 'application/json' } } : { headers: { 'Accept': 'application/json' } };
+
+                try {
+                    var res = await fetch(
+                        'https://api.open-meteo.com/v1/forecast?latitude=' + nLat.toFixed(6) + '&longitude=' + nLng.toFixed(6) + '&current=temperature_2m&timezone=auto',
+                        opts
+                    );
+                    if (res.ok) {
+                        var data = await res.json();
+                        var rawTemp = null;
+                        if (data && data.current && typeof data.current.temperature_2m === 'number' && !isNaN(data.current.temperature_2m)) {
+                            rawTemp = data.current.temperature_2m;
+                        } else if (data && data.current_weather && typeof data.current_weather.temperature === 'number' && !isNaN(data.current_weather.temperature)) {
+                            rawTemp = data.current_weather.temperature;
+                        }
+                        if (rawTemp !== null) return Math.round(rawTemp * 10) / 10;
+                    }
+                } catch (e) {
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+                return null;
+            }
+
             async function searchPlacesNominatim(query) {
                 var resultsEl = $('searchResults');
                 var spinner = $('searchSpinner');
@@ -2583,7 +2627,7 @@
                     excelFilters.name || excelFilters.category !== 'all' || excelFilters.hasElectricity !== 'all' ||
                     excelFilters.group !== 'all' || excelFilters.visitDate || excelFilters.address ||
                     excelFilters.notes || excelFilters.photos !== 'all' || excelFilters.coords ||
-                    excelFilters.accuracy || excelFilters.elevation || excelFilters.creationDate
+                    excelFilters.accuracy || excelFilters.elevation || excelFilters.temperature || excelFilters.creationDate
                 );
             }
 
@@ -2591,7 +2635,7 @@
                 excelFilters = {
                     name: '', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
                     address: '', notes: '', photos: 'all', coords: '',
-                    accuracy: '', elevation: '', creationDate: ''
+                    accuracy: '', elevation: '', temperature: '', creationDate: ''
                 };
                 document.querySelectorAll('[data-flt-key]').forEach(function (el) {
                     el.value = excelFilters[el.dataset.fltKey];
@@ -2630,6 +2674,7 @@
                 var fCoords = excelFilters.coords.trim().toLowerCase();
                 var fAcc = excelFilters.accuracy.trim().toLowerCase();
                 var fElev = excelFilters.elevation.trim().toLowerCase();
+                var fTemp = excelFilters.temperature.trim().toLowerCase().replace(',', '.');
                 var fCre = stripAccents(excelFilters.creationDate.trim());
 
                 var filtered = savedPlaces.filter(function (p) {
@@ -2652,6 +2697,10 @@
                     if (fElev) {
                         var eleTxt = (p.elevation !== null && p.elevation !== undefined) ? String(Math.round(Number(p.elevation))) : '';
                         if (eleTxt.indexOf(fElev) < 0) return false;
+                    }
+                    if (fTemp) {
+                        var tmpTxt = (p.temperature !== null && p.temperature !== undefined) ? String(Number(p.temperature)) : '';
+                        if (tmpTxt.indexOf(fTemp) < 0) return false;
                     }
                     if (fCre && stripAccents((p.creationDate || '') + ' ' + formatVisitDateEs(p.creationDate)).indexOf(fCre) < 0) return false;
                     return true;
@@ -2684,6 +2733,10 @@
                             va = (a.elevation !== null && a.elevation !== undefined) ? Number(a.elevation) : -99999;
                             vb = (b.elevation !== null && b.elevation !== undefined) ? Number(b.elevation) : -99999;
                             return mul * (va - vb);
+                        case 'temperature':
+                            va = (a.temperature !== null && a.temperature !== undefined) ? Number(a.temperature) : -999;
+                            vb = (b.temperature !== null && b.temperature !== undefined) ? Number(b.temperature) : -999;
+                            return mul * (va - vb);
                         default: return 0;
                     }
                 });
@@ -2699,7 +2752,7 @@
                 }
 
                 if (!filtered.length) {
-                    tbody.innerHTML = '<tr><td colspan="13" class="text-center py-10 px-4 bg-white">' +
+                    tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 px-4 bg-white">' +
                         '<div class="text-2xl mb-1">📋</div>' +
                         '<div class="text-[14px] font-semibold text-gray-800">' + (savedPlaces.length === 0 ? 'No hay lugares registrados todavía' : 'Ningún lugar coincide con los filtros') + '</div>' +
                         (anyFilter ? '<button type="button" id="emptyClearFiltersBtn" class="mt-2.5 px-3.5 py-1.5 rounded-xl bg-[#FF9F24] text-white text-xs font-bold active:scale-95">Quitar todos los filtros</button>' : '<p class="text-xs text-gray-500 mt-1">Pulsa "+" o "Importar" arriba para añadir lugares.</p>') +
@@ -2730,6 +2783,7 @@
 
                     var accCell = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? ('±' + Math.round(Number(p.accuracy)) + ' m') : '—';
                     var eleCell = (p.elevation !== null && p.elevation !== undefined) ? (Math.round(Number(p.elevation)) + ' m') : '—';
+                    var tempCell = (p.temperature !== null && p.temperature !== undefined) ? ('🌡️ ' + formatTempEs(p.temperature)) : '—';
                     var addrSingle = (p.address || '').replace(/\r?\n/g, ', ');
                     var notesSingle = (p.notes || '').replace(/\r?\n/g, ' · ');
 
@@ -2749,6 +2803,7 @@
                         '<td class="font-mono text-[11px] text-gray-500 whitespace-nowrap">' + formatCoords(p.lat, p.lng) + '</td>' +
                         '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-gray-700">' + accCell + '</td>' +
                         '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-gray-700">' + eleCell + '</td>' +
+                        '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-sky-700 font-semibold">' + tempCell + '</td>' +
                         '<td class="whitespace-nowrap text-gray-500">' + escapeHtml(formatVisitDateEs(p.creationDate) || '—') + '</td>' +
                         '</tr>';
                 }).join('');
@@ -2793,6 +2848,7 @@
                 var creationStr = formatVisitDateEs(place.creationDate);
                 var hasAcc = place.accuracy !== null && place.accuracy !== undefined && place.accuracy !== '' && !isNaN(Number(place.accuracy)) && Number(place.accuracy) >= 0;
                 var hasElev = place.elevation !== null && place.elevation !== undefined && place.elevation !== '' && !isNaN(Number(place.elevation));
+                var hasTemp = place.temperature !== null && place.temperature !== undefined && place.temperature !== '' && !isNaN(Number(place.temperature));
                 var coordsStr = formatCoords(place.lat, place.lng);
 
                 var headerBadge = isAreaAc
@@ -2859,12 +2915,13 @@
                     '<button type="button" id="closeDetailInnerBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm shrink-0">✕</button>' +
                     '</div>' +
                     elecSelectorHtml + galleryHtml +
-                    ((dateStr || depStr || (computedNights !== null && !isCarPlace) || hasAcc || hasElev) ? '<div class="flex flex-wrap gap-2">' +
+                    ((dateStr || depStr || (computedNights !== null && !isCarPlace) || hasAcc || hasElev || hasTemp) ? '<div class="flex flex-wrap gap-2">' +
                         (dateStr ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🗓️ ' + (!isCarPlace ? 'Llegada: ' : '') + escapeHtml(dateStr) + '</span>' : '') +
                         ((!isCarPlace && depStr) ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🏁 Salida: ' + escapeHtml(depStr) + '</span>' : '') +
                         ((!isCarPlace && computedNights !== null && depStr) ? '<span class="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 text-[12px] font-bold text-[#104191] shadow-sm">🌙 ' + computedNights + (computedNights === 1 ? ' noche' : ' noches') + '</span>' : '') +
                         (hasAcc ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🎯 ±' + Number(place.accuracy).toFixed(0) + ' m</span>' : '') +
                         (hasElev ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">⛰️ ' + Number(place.elevation).toFixed(0) + ' m</span>' : '') +
+                        (hasTemp ? '<span class="inline-flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 text-[12px] font-bold text-sky-800 shadow-sm">🌡️ ' + escapeHtml(formatTempEs(place.temperature)) + '</span>' : '') +
                     '</div>' : '') +
                     '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-1.5">' +
                     (place.address ? '<p class="text-[14px] text-gray-800 leading-snug whitespace-pre-line">' + escapeHtml(place.address) + '</p>' : '') +
@@ -2930,28 +2987,36 @@
                 var o = opts || {};
                 var doAddr = o.updateAddress !== false;
                 var doElev = o.updateElevation !== false;
+                var doTemp = Boolean(o.updateTemperature);
                 var seq = ++formMapLookupSeq;
 
                 if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
                 if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.remove('hidden');
+                if (doTemp && $('tempLoadingTag')) $('tempLoadingTag').classList.remove('hidden');
 
                 var addrPromise = doAddr ? reverseGeocode(lat, lng) : Promise.resolve(null);
                 var elevPromise = doElev ? fetchElevation(lat, lng) : Promise.resolve(null);
-                var results = await Promise.all([addrPromise, elevPromise]);
+                var tempPromise = doTemp ? fetchCurrentTemperature(lat, lng) : Promise.resolve(null);
+                var results = await Promise.all([addrPromise, elevPromise, tempPromise]);
 
                 if (seq !== formMapLookupSeq) return results;
                 if (!$('formModal') || !$('formModal').classList.contains('open')) return results;
 
                 if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
                 if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
+                if (doTemp && $('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
 
                 var resolvedAddr = results[0];
                 var resolvedElev = results[1];
+                var resolvedTemp = results[2];
                 if (doAddr && resolvedAddr && $('placeAddressInput')) {
                     $('placeAddressInput').value = resolvedAddr;
                 }
                 if (doElev && resolvedElev !== null && $('placeElevationInput')) {
                     $('placeElevationInput').value = resolvedElev;
+                }
+                if (doTemp && resolvedTemp !== null && $('placeTemperatureInput')) {
+                    $('placeTemperatureInput').value = resolvedTemp;
                 }
                 return results;
             }
@@ -3011,7 +3076,8 @@
                         if (formMapGeocodeTimer) clearTimeout(formMapGeocodeTimer);
                         formMapGeocodeTimer = setTimeout(function () {
                             if (!$('formModal') || !$('formModal').classList.contains('open')) return;
-                            refreshFormGeoDetails(c.lat, c.lng, { updateAddress: true, updateElevation: true });
+                            var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
+                            refreshFormGeoDetails(c.lat, c.lng, { updateAddress: true, updateElevation: true, updateTemperature: isNewPlace });
                         }, 450);
                     });
 
@@ -3147,6 +3213,7 @@
                 if ($('placePriceElecInput')) $('placePriceElecInput').value = '';
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = '';
+                if ($('placeTemperatureInput')) $('placeTemperatureInput').value = '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = '';
 
                 selectedCategoryId = activeVehicle === 'coche' ? 'parking' : 'area_ac';
@@ -3171,7 +3238,7 @@
                 openOverlay('formModal');
                 initOrUpdateFormMap(lat, lng);
                 var needsAddr = !addr || addr === formatCoords(lat, lng);
-                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: true });
+                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: true, updateTemperature: true });
                 if (needsAddr && geoRes && geoRes[0] && $('editPlaceId') && !$('editPlaceId').value) {
                     activeLocation.address = geoRes[0];
                 }
@@ -3195,6 +3262,7 @@
                 if ($('placeLngInput')) $('placeLngInput').value = Number(p.lng).toFixed(6);
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? p.accuracy : '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = (p.elevation !== null && p.elevation !== undefined) ? p.elevation : '';
+                if ($('placeTemperatureInput')) $('placeTemperatureInput').value = (p.temperature !== null && p.temperature !== undefined) ? p.temperature : '';
                 if ($('placeNotesInput')) $('placeNotesInput').value = p.notes || '';
 
                 selectedFormVehicle = normalizeVehicleType(p.vehicleType);
@@ -3211,6 +3279,7 @@
                 formMapLookupSeq++;
                 if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
                 if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
+                if ($('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
                 openOverlay('formModal');
                 initOrUpdateFormMap(p.lat, p.lng);
             }
@@ -3226,6 +3295,8 @@
                 var existingId = $('editPlaceId') ? $('editPlaceId').value : '';
                 var existing = existingId ? allPlaces.find(function (p) { return p.id === existingId; }) : null;
                 var elevRaw = $('placeElevationInput') ? $('placeElevationInput').value.trim() : '';
+                var tempRaw = $('placeTemperatureInput') ? $('placeTemperatureInput').value.trim().replace(',', '.') : '';
+                var tempVal = tempRaw !== '' && !isNaN(parseFloat(tempRaw)) ? Math.round(parseFloat(tempRaw) * 10) / 10 : null;
                 var accRaw = $('placeAccuracyInput') ? $('placeAccuracyInput').value.trim() : '';
                 var accVal = accRaw !== '' && !isNaN(parseFloat(accRaw)) && parseFloat(accRaw) >= 0 ? parseFloat(accRaw) : null;
 
@@ -3253,6 +3324,7 @@
                     lng: lng,
                     accuracy: accVal,
                     elevation: elevRaw !== '' && !isNaN(parseFloat(elevRaw)) ? parseFloat(elevRaw) : null,
+                    temperature: tempVal,
                     pinColor: (existing && existing.pinColor) ? existing.pinColor : 'red',
                     vehicleType: vType,
                     category: selectedCategoryId,
@@ -3322,6 +3394,7 @@
                         '\n            <mapURL>http://maps.apple.com/?ll=' + Number(p.lat).toFixed(5) + ',' + Number(p.lng).toFixed(5) + '&amp;q=' + encodeURIComponent(p.name || '') + '</mapURL>' +
                         '\n            <latitude>' + Number(p.lat).toFixed(6) + '</latitude>\n            <longitude>' + Number(p.lng).toFixed(6) + '</longitude>' +
                         '\n            <elevation>' + (p.elevation !== null && p.elevation !== undefined ? p.elevation : '') + '</elevation>' +
+                        '\n            <temperature>' + (p.temperature !== null && p.temperature !== undefined ? p.temperature : '') + '</temperature>' +
                         '\n            <accuracyUnit>meters</accuracyUnit>\n            <accuracy>' + accStr + '</accuracy>' +
                         '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <departureDate>' + escapeXml(p.departureDate || '') + '</departureDate>\n            <nights>' + (p.nights !== null && p.nights !== undefined ? String(p.nights) : '') + '</nights>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n            <hasGreyWater>' + (p.hasGreyWater ? 'true' : 'false') + '</hasGreyWater>\n            <hasBlackWater>' + (p.hasBlackWater ? 'true' : 'false') + '</hasBlackWater>\n            <hasPotableWater>' + (p.hasPotableWater ? 'true' : 'false') + '</hasPotableWater>\n            <price>' + (p.price !== null && p.price !== undefined ? String(p.price) : '') + '</price>\n            <priceElectricity>' + (p.priceElectricity !== null && p.priceElectricity !== undefined ? String(p.priceElectricity) : '') + '</priceElectricity>\n        </place>';
                 }).join('\n');
@@ -3769,6 +3842,7 @@
                     var catRaw = getChildText(n, ['category', 'icon']);
                     var vRaw = getChildText(n, ['date', 'visitDate', 'time']), cRaw = getChildText(n, ['creationDate']);
                     var eRaw = getChildText(n, ['elevation', 'ele']), accRaw = getChildText(n, ['accuracy']);
+                    var tempRawXml = getChildText(n, ['temperature', 'temp']).replace(',', '.');
                     var accNum = accRaw !== '' && !isNaN(parseFloat(accRaw)) ? parseFloat(accRaw) : null;
                     function parseBoolTag(tagNames) {
                         var raw = getChildText(n, tagNames).toLowerCase();
@@ -3799,6 +3873,7 @@
                         visitDate: visitDate, creationDate: creationDate, address: address || formatCoords(lat, lng),
                         lat: lat, lng: lng, accuracy: (accNum !== null && accNum >= 0) ? accNum : null,
                         elevation: eRaw !== '' && !isNaN(parseFloat(eRaw)) ? parseFloat(eRaw) : null,
+                        temperature: tempRawXml !== '' && !isNaN(parseFloat(tempRawXml)) ? Math.round(parseFloat(tempRawXml) * 10) / 10 : null,
                         pinColor: getChildText(n, ['pinColor']) || 'red',
                         category: catRaw ? normalizeCategory(catRaw) : detectCategoryFromText(title + ' ' + notes),
                         departureDate: departureDate, nights: nightsVal,
@@ -3866,6 +3941,7 @@
                             address: (!m.address || m.address === formatCoords(m.lat, m.lng)) ? (inc.address || m.address) : m.address,
                             accuracy: (m.accuracy !== null && m.accuracy !== undefined) ? m.accuracy : inc.accuracy,
                             elevation: (m.elevation !== null && m.elevation !== undefined) ? m.elevation : inc.elevation,
+                            temperature: (m.temperature !== null && m.temperature !== undefined) ? m.temperature : inc.temperature,
                             hasElectricity: Boolean(m.hasElectricity || inc.hasElectricity),
                             notes: m.notes ? (inc.notes && m.notes.indexOf(inc.notes) < 0 ? (m.notes + '\n' + inc.notes) : m.notes) : (inc.notes || ''),
                             photos: mergeUniquePhotos(m.photos, inc.photos)
@@ -4224,7 +4300,8 @@
                 });
 
                 async function detectFromCoords(lat, lng, fromGps, needElev) {
-                    var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: needElev !== false });
+                    var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
+                    var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: needElev !== false, updateTemperature: isNewPlace });
                     var addr = res && res[0];
                     if (addr) {
                         showToast(fromGps ? 'Ubicación GPS y dirección detectadas' : 'Dirección y altitud detectadas');
@@ -4281,9 +4358,25 @@
                     if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
                         if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
                         moveFormMapTo(lat, lng);
-                        refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: true });
+                        var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
+                        refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: true, updateTemperature: isNewPlace });
                     }
                 }
+
+                on('refreshTempBtn', 'click', async function () {
+                    var lat = parseFloat($('placeLatInput') ? $('placeLatInput').value : '');
+                    var lng = parseFloat($('placeLngInput') ? $('placeLngInput').value : '');
+                    if (isNaN(lat) || isNaN(lng)) return showToast('Introduce coordenadas válidas');
+                    if ($('tempLoadingTag')) $('tempLoadingTag').classList.remove('hidden');
+                    var temp = await fetchCurrentTemperature(lat, lng);
+                    if ($('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
+                    if (temp !== null) {
+                        if ($('placeTemperatureInput')) $('placeTemperatureInput').value = temp;
+                        showToast('🌡️ Temperatura actual: ' + formatTempEs(temp), 1800);
+                    } else {
+                        showToast('No se pudo obtener la temperatura actual');
+                    }
+                });
                 on('placeLatInput', 'change', syncMapFromCoordInputs);
                 on('placeLngInput', 'change', syncMapFromCoordInputs);
 
