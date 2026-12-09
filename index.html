@@ -20,6 +20,10 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
+    <!-- Leaflet.markercluster 1.5.3 (agrupación dinámica por zoom) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
     <style>
         :root {
             --ios-blue: #007AFF;
@@ -667,16 +671,72 @@
             z-index: 2;
         }
 
+        /* ==================== CLÚSTERES / AGRUPACIÓN EN EL MAPA ==================== */
+        .leaflet-cluster-anim .leaflet-marker-icon,
+        .leaflet-cluster-anim .leaflet-marker-shadow {
+            transition: transform 0.28s ease-out, opacity 0.28s ease-in;
+        }
+        .leaflet-cluster-spider-leg {
+            transition: stroke-dashoffset 0.25s ease-out, stroke-opacity 0.25s ease-in;
+        }
+        .place-cluster-icon {
+            background: transparent !important;
+            border: none !important;
+        }
+        .place-cluster-ring {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            transition: transform 0.16s ease;
+        }
+        .place-cluster-ring:active {
+            transform: scale(0.92);
+        }
+        .place-cluster-core {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2.5px solid #FFFFFF;
+            color: #FFFFFF;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            line-height: 1;
+        }
+        /* Autocaravana: azul iOS -> azul Área AC -> naranja -> naranja intenso */
+        .cluster-ac-sm { background: rgba(0, 122, 255, 0.24); }
+        .cluster-ac-sm .place-cluster-core { background: linear-gradient(135deg, #2196FF, #007AFF); font-size: 13px; }
+        .cluster-ac-md { background: rgba(16, 65, 145, 0.26); }
+        .cluster-ac-md .place-cluster-core { background: linear-gradient(135deg, #1D5DC6, #104191); font-size: 13.5px; }
+        .cluster-ac-lg { background: rgba(255, 159, 36, 0.28); }
+        .cluster-ac-lg .place-cluster-core { background: linear-gradient(135deg, #FFB347, #F97316); font-size: 14.5px; }
+        .cluster-ac-xl { background: rgba(11, 37, 69, 0.28); }
+        .cluster-ac-xl .place-cluster-core { background: linear-gradient(135deg, #163E6C, #0B2545); border-color: #FF9F24; font-size: 15.5px; }
+        /* Coche: gama esmeralda / teal */
+        .cluster-car-sm { background: rgba(16, 185, 129, 0.24); }
+        .cluster-car-sm .place-cluster-core { background: linear-gradient(135deg, #34D399, #10B981); font-size: 13px; }
+        .cluster-car-md { background: rgba(5, 150, 105, 0.26); }
+        .cluster-car-md .place-cluster-core { background: linear-gradient(135deg, #10B981, #059669); font-size: 13.5px; }
+        .cluster-car-lg { background: rgba(13, 148, 136, 0.28); }
+        .cluster-car-lg .place-cluster-core { background: linear-gradient(135deg, #14B8A6, #0F766E); font-size: 14.5px; }
+        .cluster-car-xl { background: rgba(6, 78, 59, 0.28); }
+        .cluster-car-xl .place-cluster-core { background: linear-gradient(135deg, #047857, #064E3B); border-color: #6EE7B7; font-size: 15.5px; }
+
         /* ==================== MINI MAPA SELECTOR EN FORMULARIO ==================== */
         .form-minimap-wrap {
             position: relative;
             width: 100%;
-            height: 200px;
-            border-radius: 18px;
+            height: 205px;
             overflow: hidden;
             background: #e5e7eb;
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
             touch-action: none;
         }
         #formMiniMap {
@@ -990,29 +1050,30 @@
             <form id="placeForm" class="p-4 space-y-4 overflow-y-auto safe-sheet-bottom">
                 <input type="hidden" id="editPlaceId" value="" />
 
-                <!-- Mini mapa interactivo para ajustar ubicación exacta -->
-                <div class="form-minimap-wrap" id="formMiniMapWrap">
-                    <div id="formMiniMap" aria-label="Mapa para ajustar ubicación exacta"></div>
-                    <div class="form-map-center-target"><div class="form-map-center-dot"></div></div>
-                    <div id="formMapPin" class="form-map-center-pin">
-                        <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M16 1C8.268 1 2 7.268 2 15C2 24.75 16 39 16 39C16 39 30 24.75 30 15C30 7.268 23.732 1 16 1Z" fill="#FF3B30" stroke="#FFFFFF" stroke-width="2.2"/>
-                            <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
-                        </svg>
-                    </div>
-                    <div class="absolute top-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-gray-900/75 text-white text-[10.5px] font-semibold backdrop-blur-sm">
-                        Mueve el mapa para ajustar
-                    </div>
-                    <button type="button" id="formMapLayerToggleBtn" aria-label="Cambiar entre mapa y satélite" title="Cambiar vista mapa / satélite" class="absolute top-2.5 right-2.5 z-[510] h-8 px-2.5 rounded-full bg-white/95 text-gray-800 text-[11.5px] font-bold shadow-md border border-black/10 flex items-center gap-1 active:scale-95">
-                        <span id="formMapLayerIcon">🛰️</span>
-                        <span id="formMapLayerText">Satélite</span>
-                    </button>
-                    <div id="formMapCoordsPill" class="absolute bottom-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-white/92 text-gray-900 text-[10.5px] font-mono font-bold shadow-sm border border-black/10">
-                        0.000000, 0.000000
-                    </div>
-                </div>
-
+                <!-- Bloque agrupado: Mapa + Grupo + Nombre + Dirección + Coordenadas, precisión y altitud -->
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
+                    <!-- Mini mapa interactivo para ajustar ubicación exacta -->
+                    <div class="form-minimap-wrap" id="formMiniMapWrap">
+                        <div id="formMiniMap" aria-label="Mapa para ajustar ubicación exacta"></div>
+                        <div class="form-map-center-target"><div class="form-map-center-dot"></div></div>
+                        <div id="formMapPin" class="form-map-center-pin">
+                            <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M16 1C8.268 1 2 7.268 2 15C2 24.75 16 39 16 39C16 39 30 24.75 30 15C30 7.268 23.732 1 16 1Z" fill="#FF3B30" stroke="#FFFFFF" stroke-width="2.2"/>
+                                <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
+                            </svg>
+                        </div>
+                        <div class="absolute top-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-gray-900/75 text-white text-[10.5px] font-semibold backdrop-blur-sm">
+                            Mueve el mapa para ajustar
+                        </div>
+                        <button type="button" id="formMapLayerToggleBtn" aria-label="Cambiar entre mapa y satélite" title="Cambiar vista mapa / satélite" class="absolute top-2.5 right-2.5 z-[510] h-8 px-2.5 rounded-full bg-white/95 text-gray-800 text-[11.5px] font-bold shadow-md border border-black/10 flex items-center gap-1 active:scale-95">
+                            <span id="formMapLayerIcon">🛰️</span>
+                            <span id="formMapLayerText">Satélite</span>
+                        </button>
+                        <div id="formMapCoordsPill" class="absolute bottom-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-white/92 text-gray-900 text-[10.5px] font-mono font-bold shadow-sm border border-black/10">
+                            0.000000, 0.000000
+                        </div>
+                    </div>
+
                     <div class="px-4 py-3">
                         <label for="placeGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Grupo / Colección</label>
                         <input id="placeGroupInput" type="text" list="groupsDatalist" placeholder="Ej. 2026, Pirineos..." class="w-full text-[15px] text-gray-800 placeholder-gray-400 outline-none bg-transparent" />
@@ -1038,6 +1099,39 @@
                         </div>
                         <textarea id="placeAddressInput" rows="2" placeholder="Calle, código postal, localidad y país" class="w-full text-[14.5px] text-gray-800 placeholder-gray-400 outline-none bg-transparent resize-none leading-snug"></textarea>
                     </div>
+                    <div class="px-4 py-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Coordenadas, precisión y altitud</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="elevationLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Altitud...</span>
+                                <button type="button" id="copyFormCoordsBtn" class="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">Copiar</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                                <label for="placeLatInput" class="block text-[10px] font-semibold uppercase text-gray-400">Latitud</label>
+                                <input id="placeLatInput" type="number" step="any" required placeholder="40.416800" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
+                            </div>
+                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                                <label for="placeLngInput" class="block text-[10px] font-semibold uppercase text-gray-400">Longitud</label>
+                                <input id="placeLngInput" type="number" step="any" required placeholder="-3.703800" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                                <label for="placeAccuracyInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precisión (m)</label>
+                                <input id="placeAccuracyInput" type="number" step="any" min="0" placeholder="Ej. 5" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
+                            </div>
+                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                                <label for="placeElevationInput" class="block text-[10px] font-semibold uppercase text-gray-400">Altitud (m)</label>
+                                <input id="placeElevationInput" type="number" step="any" placeholder="Ej. 1200" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fechas y noches -->
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60">
                     <div class="px-4 py-3 space-y-3">
                         <div id="formDatesGrid" class="grid grid-cols-2 gap-2.5">
                             <div class="min-w-0 bg-gray-100/70 rounded-xl px-2.5 py-2">
@@ -1117,36 +1211,6 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60">
-                    <div class="px-4 py-3 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Coordenadas, precisión y altitud</span>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" id="copyFormCoordsBtn" class="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">Copiar</button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
-                                <label for="placeLatInput" class="block text-[10px] font-semibold uppercase text-gray-400">Latitud</label>
-                                <input id="placeLatInput" type="number" step="any" required placeholder="40.416800" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
-                            </div>
-                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
-                                <label for="placeLngInput" class="block text-[10px] font-semibold uppercase text-gray-400">Longitud</label>
-                                <input id="placeLngInput" type="number" step="any" required placeholder="-3.703800" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
-                                <label for="placeAccuracyInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precisión (m)</label>
-                                <input id="placeAccuracyInput" type="number" step="any" min="0" placeholder="Ej. 5" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
-                            </div>
-                            <div class="bg-gray-100/80 rounded-xl px-3 py-2">
-                                <label for="placeElevationInput" class="block text-[10px] font-semibold uppercase text-gray-400">Altitud (m)</label>
-                                <input id="placeElevationInput" type="number" step="any" placeholder="Ej. 1200" class="w-full text-[14px] font-mono text-gray-800 bg-transparent outline-none" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-3">
                     <div class="flex items-center justify-between">
@@ -1520,11 +1584,13 @@
             var userMarker = null;
             var tempMarker = null;
             var savedMarkersLayer = null;
+            var usingMarkerCluster = false;
             var formMap = null;
             var formMapTileLayer = null;
             var formMapLayerKey = 'osm';
             var formMapSyncing = false;
             var formMapGeocodeTimer = null;
+            var formMapLookupSeq = 0;
 
             var initialView = getInitialCenter();
             var userGpsCoords = null;
@@ -2139,13 +2205,53 @@
                 var startView = getInitialCenter();
                 map = L.map('map', { center: [startView.lat, startView.lng], zoom: startView.zoom, zoomControl: false, attributionControl: true });
                 setMapLayer(activeLayerKey);
-                savedMarkersLayer = L.layerGroup().addTo(map);
+                if (typeof L.markerClusterGroup === 'function') {
+                    usingMarkerCluster = true;
+                    savedMarkersLayer = L.markerClusterGroup({
+                        showCoverageOnHover: false,
+                        zoomToBoundsOnClick: false,
+                        spiderfyOnMaxZoom: true,
+                        spiderfyDistanceMultiplier: 1.45,
+                        removeOutsideVisibleBounds: true,
+                        chunkedLoading: true,
+                        animate: true,
+                        animateAddingMarkers: false,
+                        maxClusterRadius: getClusterRadiusForZoom,
+                        iconCreateFunction: function (cluster) {
+                            return buildClusterDivIcon(cluster.getChildCount());
+                        }
+                    }).addTo(map);
+
+                    savedMarkersLayer.on('clusterclick', function (ev) {
+                        var cluster = ev.layer;
+                        if (!cluster || !map) return;
+                        var bounds = cluster.getBounds();
+                        var curZoom = map.getZoom();
+                        var ne = bounds.getNorthEast();
+                        var sw = bounds.getSouthWest();
+                        var sameSpot = Math.abs(ne.lat - sw.lat) < 0.0002 && Math.abs(ne.lng - sw.lng) < 0.0002;
+                        if (sameSpot || curZoom >= 17) {
+                            cluster.spiderfy();
+                            return;
+                        }
+                        var targetZoom = map.getBoundsZoom(bounds, false, L.point(56, 76));
+                        if (targetZoom > curZoom) {
+                            map.fitBounds(bounds, { padding: [56, 76], maxZoom: 16 });
+                        } else {
+                            map.setView(cluster.getLatLng(), Math.min(curZoom + 2, 16), { animate: true });
+                        }
+                    });
+                } else {
+                    usingMarkerCluster = false;
+                    savedMarkersLayer = L.layerGroup().addTo(map);
+                }
 
                 map.on('moveend', function () {
                     try {
                         var c = map.getCenter();
                         localStorage.setItem(LAST_VIEW_KEY, JSON.stringify({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }));
                     } catch (e) {}
+                    if (!usingMarkerCluster) renderFallbackClusters();
                 });
 
                 map.on('click', async function (e) {
@@ -2225,6 +2331,46 @@
                 } catch (e) { return null; }
             }
 
+            async function fetchElevation(lat, lng) {
+                var nLat = Number(lat), nLng = Number(lng);
+                if (isNaN(nLat) || isNaN(nLng)) return null;
+
+                function fetchJsonWithTimeout(url, ms) {
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 5000) : null;
+                    var opts = ctrl ? { signal: ctrl.signal, headers: { 'Accept': 'application/json' } } : { headers: { 'Accept': 'application/json' } };
+                    return fetch(url, opts).finally(function () { if (timer) clearTimeout(timer); });
+                }
+
+                try {
+                    var res = await fetchJsonWithTimeout(
+                        'https://api.open-meteo.com/v1/elevation?latitude=' + nLat.toFixed(6) + '&longitude=' + nLng.toFixed(6),
+                        5000
+                    );
+                    if (res.ok) {
+                        var data = await res.json();
+                        if (data && Array.isArray(data.elevation) && typeof data.elevation[0] === 'number' && !isNaN(data.elevation[0])) {
+                            return Math.round(data.elevation[0]);
+                        }
+                    }
+                } catch (e) {}
+
+                try {
+                    var res2 = await fetchJsonWithTimeout(
+                        'https://api.open-elevation.com/api/v1/lookup?locations=' + nLat.toFixed(6) + ',' + nLng.toFixed(6),
+                        5500
+                    );
+                    if (res2.ok) {
+                        var data2 = await res2.json();
+                        if (data2 && Array.isArray(data2.results) && data2.results[0] && typeof data2.results[0].elevation === 'number' && !isNaN(data2.results[0].elevation)) {
+                            return Math.round(data2.results[0].elevation);
+                        }
+                    }
+                } catch (e2) {}
+
+                return null;
+            }
+
             async function searchPlacesNominatim(query) {
                 var resultsEl = $('searchResults');
                 var spinner = $('searchSpinner');
@@ -2301,54 +2447,135 @@
                 }
             }
 
-            function renderSavedMarkers() {
-                updateCountsAndGroupsUI();
-                if (!savedMarkersLayer || typeof L === 'undefined') return;
-                savedMarkersLayer.clearLayers();
+            function getClusterRadiusForZoom(zoom) {
+                if (zoom <= 4) return 180;
+                if (zoom <= 5) return 150;
+                if (zoom <= 6) return 110;
+                if (zoom <= 8) return 80;
+                if (zoom <= 10) return 60;
+                if (zoom <= 12) return 48;
+                if (zoom <= 14) return 36;
+                if (zoom <= 15) return 22;
+                if (zoom <= 16) return 14;
+                return 8;
+            }
 
-                var clusters = [];
+            function buildClusterDivIcon(count) {
+                var prefix = activeVehicle === 'coche' ? 'cluster-car-' : 'cluster-ac-';
+                var tier, size;
+                if (count >= 200) { tier = 'xl'; size = 62; }
+                else if (count >= 50) { tier = 'lg'; size = 54; }
+                else if (count >= 10) { tier = 'md'; size = 46; }
+                else { tier = 'sm'; size = 40; }
+                return L.divIcon({
+                    className: 'place-cluster-icon',
+                    html: '<div class="place-cluster-ring ' + prefix + tier + '"><div class="place-cluster-core">' + count + '</div></div>',
+                    iconSize: [size, size],
+                    iconAnchor: [size / 2, size / 2]
+                });
+            }
+
+            function createPlaceMarker(place, latOverride, lngOverride) {
+                var lat = (typeof latOverride === 'number') ? latOverride : Number(place.lat);
+                var lng = (typeof lngOverride === 'number') ? lngOverride : Number(place.lng);
+                var cat = getCategoryById(place.category);
+                var photoCount = Array.isArray(place.photos) ? place.photos.length : 0;
+                var badgeHtml = photoCount > 0 ? '<span class="saved-pin-photo-badge">📷' + photoCount + '</span>' : '';
+                var elecBadgeHtml = (place.category === 'area_ac' && place.hasElectricity) ? '<span class="saved-pin-elec-badge">⚡</span>' : '';
+
+                var icon = place.category === 'area_ac'
+                    ? L.divIcon({
+                        className: 'custom-saved-pin-wrapper',
+                        html: '<div class="saved-pin-area-ac' + (place.hasElectricity ? ' has-electricity' : '') + '"><img src="' + AREA_AC_SIGN_URI + '" alt="Área AC" />' + elecBadgeHtml + badgeHtml + '</div>',
+                        iconSize: [24, 36],
+                        iconAnchor: [12, 35]
+                    })
+                    : L.divIcon({
+                        className: 'custom-saved-pin-wrapper',
+                        html: '<div class="saved-pin" style="background-color:' + cat.color + ';"><span>' + cat.icon + '</span>' + badgeHtml + '</div>',
+                        iconSize: [26, 32],
+                        iconAnchor: [13, 31]
+                    });
+
+                var m = L.marker([lat, lng], { icon: icon });
+                m.on('click', function () { openPlaceDetailSheet(place.id); });
+                return m;
+            }
+
+            function renderFallbackClusters() {
+                if (!savedMarkersLayer || !map || typeof L === 'undefined') return;
+                savedMarkersLayer.clearLayers();
+                var zoom = map.getZoom();
+                var radius = getClusterRadiusForZoom(zoom);
+                var viewBounds = map.getBounds().pad(0.3);
+                var groups = [];
+
                 savedPlaces.forEach(function (place) {
                     var lat = Number(place.lat), lng = Number(place.lng);
                     if (isNaN(lat) || isNaN(lng)) return;
-                    var found = clusters.find(function (c) { return Math.abs(c.lat - lat) < 0.00005 && Math.abs(c.lng - lng) < 0.00005; });
-                    if (!found) { found = { lat: lat, lng: lng, items: [] }; clusters.push(found); }
-                    found.items.push(place);
+                    if (zoom >= 7 && !viewBounds.contains([lat, lng])) return;
+                    var pt = map.latLngToContainerPoint([lat, lng]);
+                    var target = null;
+                    for (var i = 0; i < groups.length; i++) {
+                        var dx = groups[i].x - pt.x, dy = groups[i].y - pt.y;
+                        if (dx * dx + dy * dy <= radius * radius) { target = groups[i]; break; }
+                    }
+                    if (!target) {
+                        groups.push({ x: pt.x, y: pt.y, latSum: lat, lngSum: lng, items: [place] });
+                    } else {
+                        target.items.push(place);
+                        var n = target.items.length;
+                        target.latSum += lat;
+                        target.lngSum += lng;
+                        target.x = (target.x * (n - 1) + pt.x) / n;
+                        target.y = (target.y * (n - 1) + pt.y) / n;
+                    }
                 });
 
-                clusters.forEach(function (cluster) {
-                    var total = cluster.items.length;
-                    cluster.items.forEach(function (place, idx) {
-                        var dLat = Number(place.lat), dLng = Number(place.lng);
-                        if (total > 1) {
+                groups.forEach(function (grp) {
+                    var total = grp.items.length;
+                    if (total === 1) {
+                        createPlaceMarker(grp.items[0]).addTo(savedMarkersLayer);
+                        return;
+                    }
+                    if (zoom >= 17) {
+                        grp.items.forEach(function (place, idx) {
                             var angle = (2 * Math.PI * idx) / total;
-                            var radius = 0.00018;
-                            dLat += Math.cos(angle) * radius;
-                            dLng += Math.sin(angle) * radius;
-                        }
-                        var cat = getCategoryById(place.category);
-                        var photoCount = Array.isArray(place.photos) ? place.photos.length : 0;
-                        var badgeHtml = photoCount > 0 ? '<span class="saved-pin-photo-badge">📷' + photoCount + '</span>' : '';
-                        var elecBadgeHtml = (place.category === 'area_ac' && place.hasElectricity) ? '<span class="saved-pin-elec-badge">⚡</span>' : '';
-
-                        var icon = place.category === 'area_ac'
-                            ? L.divIcon({
-                                className: 'custom-saved-pin-wrapper',
-                                html: '<div class="saved-pin-area-ac' + (place.hasElectricity ? ' has-electricity' : '') + '"><img src="' + AREA_AC_SIGN_URI + '" alt="Área AC" />' + elecBadgeHtml + badgeHtml + '</div>',
-                                iconSize: [24, 36],
-                                iconAnchor: [12, 35]
-                            })
-                            : L.divIcon({
-                                className: 'custom-saved-pin-wrapper',
-                                html: '<div class="saved-pin" style="background-color:' + cat.color + ';"><span>' + cat.icon + '</span>' + badgeHtml + '</div>',
-                                iconSize: [26, 32],
-                                iconAnchor: [13, 31]
-                            });
-
-                        var m = L.marker([dLat, dLng], { icon: icon });
-                        m.on('click', function () { openPlaceDetailSheet(place.id); });
-                        m.addTo(savedMarkersLayer);
+                            var offset = 0.00018;
+                            createPlaceMarker(place, Number(place.lat) + Math.cos(angle) * offset, Number(place.lng) + Math.sin(angle) * offset).addTo(savedMarkersLayer);
+                        });
+                        return;
+                    }
+                    var centerLat = grp.latSum / total;
+                    var centerLng = grp.lngSum / total;
+                    var cm = L.marker([centerLat, centerLng], { icon: buildClusterDivIcon(total), zIndexOffset: 200 });
+                    cm.on('click', function () {
+                        var b = L.latLngBounds(grp.items.map(function (p) { return [Number(p.lat), Number(p.lng)]; }));
+                        var targetZoom = map.getBoundsZoom(b, false, L.point(56, 76));
+                        if (targetZoom > zoom) map.fitBounds(b, { padding: [56, 76], maxZoom: 16 });
+                        else map.setView([centerLat, centerLng], Math.min(zoom + 2, 16), { animate: true });
                     });
+                    cm.addTo(savedMarkersLayer);
                 });
+            }
+
+            function renderSavedMarkers() {
+                updateCountsAndGroupsUI();
+                if (!savedMarkersLayer || typeof L === 'undefined') return;
+
+                if (!usingMarkerCluster) {
+                    renderFallbackClusters();
+                    return;
+                }
+
+                savedMarkersLayer.clearLayers();
+                var markers = [];
+                savedPlaces.forEach(function (place) {
+                    var lat = Number(place.lat), lng = Number(place.lng);
+                    if (isNaN(lat) || isNaN(lng)) return;
+                    markers.push(createPlaceMarker(place, lat, lng));
+                });
+                if (markers.length) savedMarkersLayer.addLayers(markers);
             }
 
             function hasActiveExcelFilters() {
@@ -2699,6 +2926,36 @@
                 if ($('formMapCoordsPill')) $('formMapCoordsPill').textContent = formatCoords(lat, lng);
             }
 
+            async function refreshFormGeoDetails(lat, lng, opts) {
+                var o = opts || {};
+                var doAddr = o.updateAddress !== false;
+                var doElev = o.updateElevation !== false;
+                var seq = ++formMapLookupSeq;
+
+                if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
+                if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.remove('hidden');
+
+                var addrPromise = doAddr ? reverseGeocode(lat, lng) : Promise.resolve(null);
+                var elevPromise = doElev ? fetchElevation(lat, lng) : Promise.resolve(null);
+                var results = await Promise.all([addrPromise, elevPromise]);
+
+                if (seq !== formMapLookupSeq) return results;
+                if (!$('formModal') || !$('formModal').classList.contains('open')) return results;
+
+                if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
+
+                var resolvedAddr = results[0];
+                var resolvedElev = results[1];
+                if (doAddr && resolvedAddr && $('placeAddressInput')) {
+                    $('placeAddressInput').value = resolvedAddr;
+                }
+                if (doElev && resolvedElev !== null && $('placeElevationInput')) {
+                    $('placeElevationInput').value = resolvedElev;
+                }
+                return results;
+            }
+
             function moveFormMapTo(lat, lng, zoom) {
                 var numLat = Number(lat), numLng = Number(lng);
                 if (isNaN(numLat) || isNaN(numLng)) return;
@@ -2707,7 +2964,7 @@
                 formMapSyncing = true;
                 var targetZoom = (typeof zoom === 'number') ? zoom : Math.max(formMap.getZoom() || 16, 16);
                 formMap.setView([numLat, numLng], targetZoom, { animate: false });
-                setTimeout(function () { formMapSyncing = false; }, 60);
+                setTimeout(function () { formMapSyncing = false; }, 100);
             }
 
             function initOrUpdateFormMap(lat, lng) {
@@ -2716,6 +2973,7 @@
                     var fb = getInitialCenter();
                     numLat = fb.lat; numLng = fb.lng;
                 }
+                if (formMapGeocodeTimer) { clearTimeout(formMapGeocodeTimer); formMapGeocodeTimer = null; }
                 updateFormMapCoordsPill(numLat, numLng);
                 if (typeof L === 'undefined' || !$('formMiniMap')) return;
 
@@ -2737,6 +2995,7 @@
                         var c = formMap.getCenter();
                         if ($('placeLatInput')) $('placeLatInput').value = c.lat.toFixed(6);
                         if ($('placeLngInput')) $('placeLngInput').value = c.lng.toFixed(6);
+                        if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
                         updateFormMapCoordsPill(c.lat, c.lng);
                     });
 
@@ -2746,16 +3005,14 @@
                         var c = formMap.getCenter();
                         if ($('placeLatInput')) $('placeLatInput').value = c.lat.toFixed(6);
                         if ($('placeLngInput')) $('placeLngInput').value = c.lng.toFixed(6);
+                        if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
                         updateFormMapCoordsPill(c.lat, c.lng);
 
                         if (formMapGeocodeTimer) clearTimeout(formMapGeocodeTimer);
-                        formMapGeocodeTimer = setTimeout(async function () {
+                        formMapGeocodeTimer = setTimeout(function () {
                             if (!$('formModal') || !$('formModal').classList.contains('open')) return;
-                            if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
-                            var resolved = await reverseGeocode(c.lat, c.lng);
-                            if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
-                            if (resolved && $('placeAddressInput')) $('placeAddressInput').value = resolved;
-                        }, 550);
+                            refreshFormGeoDetails(c.lat, c.lng, { updateAddress: true, updateElevation: true });
+                        }, 450);
                     });
 
                     formMap.on('click', function (e) {
@@ -2770,7 +3027,7 @@
                         formMapSyncing = true;
                         formMap.invalidateSize();
                         formMap.setView([numLat, numLng], 16, { animate: false });
-                        setTimeout(function () { formMapSyncing = false; }, 60);
+                        setTimeout(function () { formMapSyncing = false; }, 100);
                     }
                 }, 240);
             }
@@ -2913,14 +3170,10 @@
 
                 openOverlay('formModal');
                 initOrUpdateFormMap(lat, lng);
-                if (!addr || addr === formatCoords(lat, lng)) {
-                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
-                    var resolved = await reverseGeocode(lat, lng);
-                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
-                    if (resolved && $('editPlaceId') && !$('editPlaceId').value) {
-                        activeLocation.address = resolved;
-                        if ($('placeAddressInput')) $('placeAddressInput').value = resolved;
-                    }
+                var needsAddr = !addr || addr === formatCoords(lat, lng);
+                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: true });
+                if (needsAddr && geoRes && geoRes[0] && $('editPlaceId') && !$('editPlaceId').value) {
+                    activeLocation.address = geoRes[0];
                 }
             }
 
@@ -2955,6 +3208,9 @@
                 renderCategorySelector();
                 updateFormServicesUI();
                 renderFormPhotosPreview();
+                formMapLookupSeq++;
+                if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
                 openOverlay('formModal');
                 initOrUpdateFormMap(p.lat, p.lng);
             }
@@ -3967,15 +4223,13 @@
                     copyTextToClipboard(formatCoords(lat, lng), 'Coordenadas copiadas');
                 });
 
-                async function detectFromCoords(lat, lng, fromGps) {
-                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
-                    var addr = await reverseGeocode(lat, lng);
-                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                async function detectFromCoords(lat, lng, fromGps, needElev) {
+                    var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: needElev !== false });
+                    var addr = res && res[0];
                     if (addr) {
-                        $('placeAddressInput').value = addr;
-                        showToast(fromGps ? 'Ubicación GPS y dirección detectadas' : 'Dirección detectada');
+                        showToast(fromGps ? 'Ubicación GPS y dirección detectadas' : 'Dirección y altitud detectadas');
                     } else {
-                        if (fromGps) $('placeAddressInput').value = formatCoords(lat, lng);
+                        if (fromGps && $('placeAddressInput')) $('placeAddressInput').value = formatCoords(lat, lng);
                         showToast(fromGps ? 'Coordenadas GPS cargadas' : 'No se encontró dirección');
                     }
                 }
@@ -3992,16 +4246,17 @@
                                 if (typeof pos.coords.accuracy === 'number' && !isNaN(pos.coords.accuracy) && $('placeAccuracyInput')) {
                                     $('placeAccuracyInput').value = Math.round(pos.coords.accuracy);
                                 }
-                                if (typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude) && $('placeElevationInput')) {
+                                var hasGpsAlt = typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude);
+                                if (hasGpsAlt && $('placeElevationInput')) {
                                     $('placeElevationInput').value = Math.round(pos.coords.altitude);
                                 }
                                 setUserMarker(lat, lng);
                                 moveFormMapTo(lat, lng, 17);
-                                detectFromCoords(lat, lng, true);
+                                detectFromCoords(lat, lng, true, !hasGpsAlt);
                             },
                             function () {
                                 var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
-                                if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false);
+                                if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false, true);
                                 else {
                                     if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
                                     showToast('GPS no disponible. Introduce coordenadas o toca el mapa.');
@@ -4011,7 +4266,7 @@
                         );
                     } else {
                         var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
-                        if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false);
+                        if (!isNaN(lat) && !isNaN(lng)) detectFromCoords(lat, lng, false, true);
                         else showToast('Introduce coordenadas válidas');
                     }
                 });
@@ -4024,7 +4279,9 @@
                     var lat = parseFloat($('placeLatInput') ? $('placeLatInput').value : '');
                     var lng = parseFloat($('placeLngInput') ? $('placeLngInput').value : '');
                     if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                        if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
                         moveFormMapTo(lat, lng);
+                        refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: true });
                     }
                 }
                 on('placeLatInput', 'change', syncMapFromCoordInputs);
