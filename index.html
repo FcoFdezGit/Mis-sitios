@@ -667,6 +667,56 @@
             z-index: 2;
         }
 
+        /* ==================== MINI MAPA SELECTOR EN FORMULARIO ==================== */
+        .form-minimap-wrap {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            border-radius: 18px;
+            overflow: hidden;
+            background: #e5e7eb;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+            touch-action: none;
+        }
+        #formMiniMap {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .form-map-center-target {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 500;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .form-map-center-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 59, 48, 0.35);
+            border: 1.5px solid #FF3B30;
+            box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.16);
+        }
+        .form-map-center-pin {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            z-index: 501;
+            pointer-events: none;
+            transform: translate(-50%, 0);
+            transition: transform 0.14s ease;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.30));
+        }
+        .form-map-center-pin.dragging {
+            transform: translate(-50%, -8px) scale(1.06);
+        }
+
         /* ==================== INTERRUPTORES ESTILO iOS ==================== */
         .ios-switch {
             position: relative;
@@ -940,6 +990,28 @@
             <form id="placeForm" class="p-4 space-y-4 overflow-y-auto safe-sheet-bottom">
                 <input type="hidden" id="editPlaceId" value="" />
 
+                <!-- Mini mapa interactivo para ajustar ubicación exacta -->
+                <div class="form-minimap-wrap" id="formMiniMapWrap">
+                    <div id="formMiniMap" aria-label="Mapa para ajustar ubicación exacta"></div>
+                    <div class="form-map-center-target"><div class="form-map-center-dot"></div></div>
+                    <div id="formMapPin" class="form-map-center-pin">
+                        <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16 1C8.268 1 2 7.268 2 15C2 24.75 16 39 16 39C16 39 30 24.75 30 15C30 7.268 23.732 1 16 1Z" fill="#FF3B30" stroke="#FFFFFF" stroke-width="2.2"/>
+                            <circle cx="16" cy="15" r="5" fill="#FFFFFF"/>
+                        </svg>
+                    </div>
+                    <div class="absolute top-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-gray-900/75 text-white text-[10.5px] font-semibold backdrop-blur-sm">
+                        Mueve el mapa para ajustar
+                    </div>
+                    <button type="button" id="formMapLayerToggleBtn" aria-label="Cambiar entre mapa y satélite" title="Cambiar vista mapa / satélite" class="absolute top-2.5 right-2.5 z-[510] h-8 px-2.5 rounded-full bg-white/95 text-gray-800 text-[11.5px] font-bold shadow-md border border-black/10 flex items-center gap-1 active:scale-95">
+                        <span id="formMapLayerIcon">🛰️</span>
+                        <span id="formMapLayerText">Satélite</span>
+                    </button>
+                    <div id="formMapCoordsPill" class="absolute bottom-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-white/92 text-gray-900 text-[10.5px] font-mono font-bold shadow-sm border border-black/10">
+                        0.000000, 0.000000
+                    </div>
+                </div>
+
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
                     <div class="px-4 py-3">
                         <label for="placeGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Grupo / Colección</label>
@@ -949,6 +1021,22 @@
                     <div class="px-4 py-3">
                         <label for="placeNameInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Nombre del lugar</label>
                         <input id="placeNameInput" type="text" required placeholder="Ej. Área AC Ripoll, Parking Puigcerdà..." class="w-full text-[15.5px] text-gray-900 placeholder-gray-400 outline-none bg-transparent" />
+                    </div>
+                    <div class="px-4 py-3">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="placeAddressInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Dirección</label>
+                            <div class="flex items-center gap-2">
+                                <span id="addressLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Detectando...</span>
+                                <button type="button" id="detectAddressBtn" class="inline-flex items-center gap-1.5 bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m15.5 0a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z" />
+                                        <circle cx="12" cy="12" r="2" fill="currentColor" />
+                                    </svg>
+                                    <span>Detectar</span>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="placeAddressInput" rows="2" placeholder="Calle, código postal, localidad y país" class="w-full text-[14.5px] text-gray-800 placeholder-gray-400 outline-none bg-transparent resize-none leading-snug"></textarea>
                     </div>
                     <div class="px-4 py-3 space-y-3">
                         <div id="formDatesGrid" class="grid grid-cols-2 gap-2.5">
@@ -1029,24 +1117,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
-                    <div class="px-4 py-3">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="placeAddressInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Dirección</label>
-                            <div class="flex items-center gap-2">
-                                <span id="addressLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Detectando...</span>
-                                <button type="button" id="detectAddressBtn" class="inline-flex items-center gap-1.5 bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m15.5 0a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z" />
-                                        <circle cx="12" cy="12" r="2" fill="currentColor" />
-                                    </svg>
-                                    <span>Detectar</span>
-                                </button>
-                            </div>
-                        </div>
-                        <textarea id="placeAddressInput" rows="3" placeholder="Calle, código postal, localidad y país" class="w-full text-[14.5px] text-gray-800 placeholder-gray-400 outline-none bg-transparent resize-none leading-snug"></textarea>
-                    </div>
-
+                <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60">
                     <div class="px-4 py-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Coordenadas, precisión y altitud</span>
@@ -1449,6 +1520,11 @@
             var userMarker = null;
             var tempMarker = null;
             var savedMarkersLayer = null;
+            var formMap = null;
+            var formMapTileLayer = null;
+            var formMapLayerKey = 'osm';
+            var formMapSyncing = false;
+            var formMapGeocodeTimer = null;
 
             var initialView = getInitialCenter();
             var userGpsCoords = null;
@@ -2608,6 +2684,97 @@
             }
 
             /* 12. FORMULARIO */
+            function setFormMapLayer(key) {
+                if (!formMap || typeof L === 'undefined') return;
+                var cfg = MAP_LAYERS[key] || MAP_LAYERS.osm;
+                formMapLayerKey = key;
+                if (formMapTileLayer) formMap.removeLayer(formMapTileLayer);
+                formMapTileLayer = L.tileLayer(cfg.url, { maxZoom: cfg.maxZoom, crossOrigin: true }).addTo(formMap);
+                var isSat = key === 'esri_satellite';
+                if ($('formMapLayerIcon')) $('formMapLayerIcon').textContent = isSat ? '🗺️' : '🛰️';
+                if ($('formMapLayerText')) $('formMapLayerText').textContent = isSat ? 'Mapa' : 'Satélite';
+            }
+
+            function updateFormMapCoordsPill(lat, lng) {
+                if ($('formMapCoordsPill')) $('formMapCoordsPill').textContent = formatCoords(lat, lng);
+            }
+
+            function moveFormMapTo(lat, lng, zoom) {
+                var numLat = Number(lat), numLng = Number(lng);
+                if (isNaN(numLat) || isNaN(numLng)) return;
+                updateFormMapCoordsPill(numLat, numLng);
+                if (!formMap || typeof L === 'undefined') return;
+                formMapSyncing = true;
+                var targetZoom = (typeof zoom === 'number') ? zoom : Math.max(formMap.getZoom() || 16, 16);
+                formMap.setView([numLat, numLng], targetZoom, { animate: false });
+                setTimeout(function () { formMapSyncing = false; }, 60);
+            }
+
+            function initOrUpdateFormMap(lat, lng) {
+                var numLat = Number(lat), numLng = Number(lng);
+                if (isNaN(numLat) || isNaN(numLng)) {
+                    var fb = getInitialCenter();
+                    numLat = fb.lat; numLng = fb.lng;
+                }
+                updateFormMapCoordsPill(numLat, numLng);
+                if (typeof L === 'undefined' || !$('formMiniMap')) return;
+
+                if (!formMap) {
+                    formMap = L.map('formMiniMap', {
+                        center: [numLat, numLng],
+                        zoom: 16,
+                        zoomControl: false,
+                        attributionControl: false
+                    });
+                    setFormMapLayer(activeLayerKey === 'esri_satellite' ? 'esri_satellite' : 'osm');
+
+                    formMap.on('movestart', function () {
+                        if ($('formMapPin')) $('formMapPin').classList.add('dragging');
+                    });
+
+                    formMap.on('move', function () {
+                        if (formMapSyncing) return;
+                        var c = formMap.getCenter();
+                        if ($('placeLatInput')) $('placeLatInput').value = c.lat.toFixed(6);
+                        if ($('placeLngInput')) $('placeLngInput').value = c.lng.toFixed(6);
+                        updateFormMapCoordsPill(c.lat, c.lng);
+                    });
+
+                    formMap.on('moveend', function () {
+                        if ($('formMapPin')) $('formMapPin').classList.remove('dragging');
+                        if (formMapSyncing) return;
+                        var c = formMap.getCenter();
+                        if ($('placeLatInput')) $('placeLatInput').value = c.lat.toFixed(6);
+                        if ($('placeLngInput')) $('placeLngInput').value = c.lng.toFixed(6);
+                        updateFormMapCoordsPill(c.lat, c.lng);
+
+                        if (formMapGeocodeTimer) clearTimeout(formMapGeocodeTimer);
+                        formMapGeocodeTimer = setTimeout(async function () {
+                            if (!$('formModal') || !$('formModal').classList.contains('open')) return;
+                            if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
+                            var resolved = await reverseGeocode(c.lat, c.lng);
+                            if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                            if (resolved && $('placeAddressInput')) $('placeAddressInput').value = resolved;
+                        }, 550);
+                    });
+
+                    formMap.on('click', function (e) {
+                        if (e && e.latlng) formMap.panTo(e.latlng, { animate: true });
+                    });
+                } else {
+                    moveFormMapTo(numLat, numLng, 16);
+                }
+
+                setTimeout(function () {
+                    if (formMap) {
+                        formMapSyncing = true;
+                        formMap.invalidateSize();
+                        formMap.setView([numLat, numLng], 16, { animate: false });
+                        setTimeout(function () { formMapSyncing = false; }, 60);
+                    }
+                }, 240);
+            }
+
             function calculateNightsBetween(arrivalVal, departureVal) {
                 if (!arrivalVal || !departureVal) return null;
                 var d1 = new Date(arrivalVal);
@@ -2745,6 +2912,7 @@
                 if ($('placeAddressInput')) $('placeAddressInput').value = addr || formatCoords(lat, lng);
 
                 openOverlay('formModal');
+                initOrUpdateFormMap(lat, lng);
                 if (!addr || addr === formatCoords(lat, lng)) {
                     if ($('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
                     var resolved = await reverseGeocode(lat, lng);
@@ -2788,6 +2956,7 @@
                 updateFormServicesUI();
                 renderFormPhotosPreview();
                 openOverlay('formModal');
+                initOrUpdateFormMap(p.lat, p.lng);
             }
 
             async function handleFormSubmit(e) {
@@ -3827,6 +3996,7 @@
                                     $('placeElevationInput').value = Math.round(pos.coords.altitude);
                                 }
                                 setUserMarker(lat, lng);
+                                moveFormMapTo(lat, lng, 17);
                                 detectFromCoords(lat, lng, true);
                             },
                             function () {
@@ -3845,6 +4015,20 @@
                         else showToast('Introduce coordenadas válidas');
                     }
                 });
+
+                on('formMapLayerToggleBtn', 'click', function () {
+                    setFormMapLayer(formMapLayerKey === 'esri_satellite' ? 'osm' : 'esri_satellite');
+                });
+
+                function syncMapFromCoordInputs() {
+                    var lat = parseFloat($('placeLatInput') ? $('placeLatInput').value : '');
+                    var lng = parseFloat($('placeLngInput') ? $('placeLngInput').value : '');
+                    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                        moveFormMapTo(lat, lng);
+                    }
+                }
+                on('placeLatInput', 'change', syncMapFromCoordInputs);
+                on('placeLngInput', 'change', syncMapFromCoordInputs);
 
                 on('photoInput', 'change', async function (e) {
                     var files = Array.from(e.target.files || []);
