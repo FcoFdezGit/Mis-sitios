@@ -1,0 +1,12 @@
+{
+  "name": "Mis sitios - Salidas en Autocaravana",
+  "short_name": "Mis sitios",
+  "description": "Mapa y diario offline de lugares visitados en autocaravana y coche.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b2545",
+  "theme_color": "#f2f2f7",
+  "lang": "es"
+}

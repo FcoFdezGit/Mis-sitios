@@ -11,6 +11,7 @@
     <meta name="theme-color" content="#f2f2f7">
     <link id="faviconLink" rel="icon" type="image/jpeg" href="">
     <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
+    <link rel="manifest" href="./manifest.json">
     <title>Mis sitios - Salidas en Autocaravana</title>
 
     <!-- Tailwind CSS -->
@@ -881,6 +882,10 @@
                 <span class="text-base font-bold">⇄</span>
                 <span>Importar / Exportar</span>
             </button>
+            <button id="menuSyncPendingBtn" type="button" role="menuitem" class="hidden w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-amber-700 hover:bg-amber-50 active:scale-[0.98] transition-all">
+                <span class="flex items-center gap-2"><span class="text-base">🔄</span><span>Completar pendientes</span></span>
+                <span id="menuPendingCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+            </button>
             <div class="my-1 border-t border-gray-200/80"></div>
             <button id="menuDeleteRecordsBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-[#FF3B30] hover:bg-red-50 active:scale-[0.98] transition-all">
                 <span class="text-base">🗑️</span>
@@ -919,6 +924,14 @@
         <!-- Controles inferiores flotantes (solo vista Mapa) -->
         <div id="mapBottomControls" class="fixed left-4 right-4 safe-bottom-controls z-[1000] flex items-end justify-between pointer-events-none">
             <div class="flex flex-col items-start gap-2 pointer-events-none">
+                <div id="offlineStatusPill" class="hidden pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/95 text-white text-[12px] font-bold shadow-lg backdrop-blur-md">
+                    <span>📡</span>
+                    <span>Sin cobertura · Modo offline</span>
+                </div>
+                <button id="pendingSyncBtn" type="button" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-amber-800 border border-amber-300 bg-amber-50/95 font-bold text-[12px] shadow-md active:scale-95 transition-transform">
+                    <span id="pendingSyncIcon">⏳</span>
+                    <span id="pendingSyncLabel">0 pendientes</span>
+                </button>
                 <button id="openListPillBtn" type="button" class="ios-glass pointer-events-auto flex items-center gap-2 px-4 h-11 rounded-full text-gray-900 font-semibold text-[14.5px] active:scale-95 transition-transform">
                     <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-sm">🚐</span>
                     <span id="listPillTitle">Lugares visitados</span>
@@ -1051,6 +1064,12 @@
 
             <form id="placeForm" class="p-4 space-y-4 overflow-y-auto safe-sheet-bottom">
                 <input type="hidden" id="editPlaceId" value="" />
+
+                <!-- Aviso modo offline dentro del formulario -->
+                <div id="formOfflineNotice" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-50 border border-amber-300/80 text-amber-900 text-[12px] leading-snug font-medium flex items-start gap-2">
+                    <span class="text-sm shrink-0">📡</span>
+                    <span><strong>Sin cobertura:</strong> guarda el lugar con tus coordenadas GPS. La dirección, altitud y temperatura se completarán automáticamente en cuanto recuperes la señal.</span>
+                </div>
 
                 <!-- Bloque agrupado: Mapa + Grupo + Nombre + Dirección + Coordenadas, precisión y altitud -->
                 <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-200/60 divide-y divide-gray-100">
@@ -1603,6 +1622,10 @@
             var formMapSyncing = false;
             var formMapGeocodeTimer = null;
             var formMapLookupSeq = 0;
+            var formGeoFailed = { address: false, elevation: false, temperature: false };
+            var formCoordsTouched = false;
+            var isSyncingPending = false;
+            var openDetailPlaceId = null;
 
             var initialView = getInitialCenter();
             var userGpsCoords = null;
@@ -1971,6 +1994,16 @@
                 catch (e) { return false; }
             }
 
+            function normalizePendingEnrichment(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                var obj = {
+                    address: Boolean(raw.address),
+                    elevation: Boolean(raw.elevation),
+                    temperature: Boolean(raw.temperature)
+                };
+                return (obj.address || obj.elevation || obj.temperature) ? obj : null;
+            }
+
             function normalizePlace(item) {
                 var accNum = (item.accuracy !== undefined && item.accuracy !== null && item.accuracy !== '' && !isNaN(Number(item.accuracy))) ? Number(item.accuracy) : null;
                 var cleanPhotos = Array.isArray(item.photos)
@@ -2001,6 +2034,7 @@
                     priceElectricity: (item.priceElectricity !== undefined && item.priceElectricity !== null && item.priceElectricity !== '' && !isNaN(Number(item.priceElectricity))) ? Number(item.priceElectricity) : null,
                     notes: item.notes ? String(item.notes) : '',
                     photos: cleanPhotos,
+                    pendingEnrichment: normalizePendingEnrichment(item.pendingEnrichment),
                     createdAt: item.createdAt || Date.now()
                 };
             }
@@ -2273,10 +2307,12 @@
                     if ($('layerMenu')) $('layerMenu').classList.add('hidden');
                     var lat = e.latlng.lat, lng = e.latlng.lng;
                     setTempMarker(lat, lng);
-                    activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng) };
+                    activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), accuracy: 0, altitude: null };
                     showToast('Punto fijado. Pulsa "+" para guardarlo.', 2000);
-                    var addr = await reverseGeocode(lat, lng);
-                    if (addr && activeLocation.lat === lat && activeLocation.lng === lng) activeLocation.address = addr;
+                    if (navigator.onLine) {
+                        var addr = await reverseGeocode(lat, lng);
+                        if (addr && activeLocation.lat === lat && activeLocation.lng === lng) activeLocation.address = addr;
+                    }
                 });
 
                 window.addEventListener('resize', function () { if (map) map.invalidateSize(); });
@@ -2315,13 +2351,19 @@
                 navigator.geolocation.getCurrentPosition(
                     async function (pos) {
                         var lat = pos.coords.latitude, lng = pos.coords.longitude;
-                        userGpsCoords = { lat: lat, lng: lng };
-                        activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng) };
+                        var acc = (typeof pos.coords.accuracy === 'number' && !isNaN(pos.coords.accuracy)) ? Math.round(pos.coords.accuracy) : null;
+                        var alt = (typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude)) ? Math.round(pos.coords.altitude) : null;
+                        userGpsCoords = { lat: lat, lng: lng, accuracy: acc, altitude: alt, ts: Date.now() };
+                        activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), accuracy: acc, altitude: alt };
                         setUserMarker(lat, lng);
                         if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
-                        if (isManual) showToast('Ubicación actualizada', 1500);
-                        var addr = await reverseGeocode(lat, lng);
-                        if (addr) activeLocation.address = addr;
+                        if (isManual) {
+                            showToast(navigator.onLine ? 'Ubicación actualizada' : 'Ubicación GPS fijada (sin cobertura)', 1700);
+                        }
+                        if (navigator.onLine) {
+                            var addr = await reverseGeocode(lat, lng);
+                            if (addr) activeLocation.address = addr;
+                        }
                     },
                     function () { if (isManual) showToast('GPS bloqueado o sin señal. Toca el mapa o usa la lupa.', 2400); },
                     { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
@@ -2413,6 +2455,243 @@
                     if (timer) clearTimeout(timer);
                 }
                 return null;
+            }
+
+            async function fetchTemperatureForVisit(lat, lng, visitIso) {
+                var nLat = Number(lat), nLng = Number(lng);
+                if (isNaN(nLat) || isNaN(nLng)) return null;
+
+                var nowMs = Date.now();
+                var visitMs = visitIso ? Date.parse(visitIso) : NaN;
+                if (isNaN(visitMs) || Math.abs(nowMs - visitMs) <= 90 * 60 * 1000) {
+                    return await fetchCurrentTemperature(nLat, nLng);
+                }
+
+                var d = new Date(visitMs);
+                function pad2(x) { return String(x).padStart(2, '0'); }
+                var dateStr = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+                var targetHourKey = dateStr + 'T' + pad2(d.getHours()) + ':00';
+                var daysAgo = (nowMs - visitMs) / 86400000;
+
+                async function queryHourly(baseUrl) {
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+                    var opts = ctrl ? { signal: ctrl.signal, headers: { 'Accept': 'application/json' } } : { headers: { 'Accept': 'application/json' } };
+                    try {
+                        var url = baseUrl + '?latitude=' + nLat.toFixed(6) + '&longitude=' + nLng.toFixed(6) +
+                            '&hourly=temperature_2m&start_date=' + dateStr + '&end_date=' + dateStr + '&timezone=auto';
+                        var res = await fetch(url, opts);
+                        if (!res.ok) return null;
+                        var data = await res.json();
+                        if (data && data.hourly && Array.isArray(data.hourly.time) && Array.isArray(data.hourly.temperature_2m)) {
+                            var idx = data.hourly.time.indexOf(targetHourKey);
+                            if (idx < 0) idx = Math.min(d.getHours(), data.hourly.temperature_2m.length - 1);
+                            var val = data.hourly.temperature_2m[idx];
+                            if (typeof val === 'number' && !isNaN(val)) return Math.round(val * 10) / 10;
+                        }
+                    } catch (e) {
+                    } finally {
+                        if (timer) clearTimeout(timer);
+                    }
+                    return null;
+                }
+
+                var temp = null;
+                if (daysAgo >= 0 && daysAgo <= 60) {
+                    temp = await queryHourly('https://api.open-meteo.com/v1/forecast');
+                }
+                if (temp === null && daysAgo > 2) {
+                    temp = await queryHourly('https://archive-api.open-meteo.com/v1/archive');
+                }
+                if (temp === null && daysAgo >= 0 && daysAgo < 1) {
+                    temp = await fetchCurrentTemperature(nLat, nLng);
+                }
+                return temp;
+            }
+
+            /* 9B. MODO OFFLINE, RECARGA DE MAPA Y SINCRONIZACIÓN AL RECUPERAR COBERTURA */
+            function getPendingPlaces() {
+                return allPlaces.filter(function (p) { return Boolean(p.pendingEnrichment); });
+            }
+
+            function updateOfflineUI() {
+                var online = navigator.onLine !== false;
+                var pending = getPendingPlaces();
+                var pCount = pending.length;
+
+                if ($('offlineStatusPill')) {
+                    $('offlineStatusPill').classList.toggle('hidden', online);
+                }
+                if ($('formOfflineNotice')) {
+                    $('formOfflineNotice').classList.toggle('hidden', online);
+                }
+
+                var btn = $('pendingSyncBtn');
+                if (btn) {
+                    btn.classList.toggle('hidden', pCount === 0);
+                    if (pCount > 0) {
+                        var plural = pCount === 1 ? 'pendiente' : 'pendientes';
+                        if (isSyncingPending) {
+                            if ($('pendingSyncIcon')) $('pendingSyncIcon').textContent = '🔄';
+                            if ($('pendingSyncLabel')) $('pendingSyncLabel').textContent = 'Completando ' + pCount + '...';
+                        } else if (!online) {
+                            if ($('pendingSyncIcon')) $('pendingSyncIcon').textContent = '⏳';
+                            if ($('pendingSyncLabel')) $('pendingSyncLabel').textContent = pCount + ' ' + plural + ' (sin señal)';
+                        } else {
+                            if ($('pendingSyncIcon')) $('pendingSyncIcon').textContent = '🔄';
+                            if ($('pendingSyncLabel')) $('pendingSyncLabel').textContent = 'Completar ' + pCount + ' ' + plural;
+                        }
+                    }
+                }
+
+                if ($('menuSyncPendingBtn')) {
+                    $('menuSyncPendingBtn').classList.toggle('hidden', pCount === 0);
+                }
+                if ($('menuPendingCount')) {
+                    $('menuPendingCount').textContent = pCount;
+                }
+            }
+
+            function reloadMapTiles() {
+                try {
+                    if (activeTileLayer && typeof activeTileLayer.redraw === 'function') {
+                        activeTileLayer.redraw();
+                    }
+                    if (map) {
+                        map.invalidateSize();
+                    }
+                    if (formMapTileLayer && typeof formMapTileLayer.redraw === 'function') {
+                        formMapTileLayer.redraw();
+                    }
+                    if (formMap && $('formModal') && $('formModal').classList.contains('open')) {
+                        formMap.invalidateSize();
+                    }
+                } catch (e) {}
+            }
+
+            function sleepMs(ms) {
+                return new Promise(function (resolve) { setTimeout(resolve, ms); });
+            }
+
+            async function syncSinglePlaceById(placeId) {
+                var p = allPlaces.find(function (x) { return x.id === placeId; });
+                if (!p || !p.pendingEnrichment) return false;
+                if (navigator.onLine === false) {
+                    showToast('Sin cobertura. Se completará automáticamente al volver la señal.');
+                    return false;
+                }
+                var pending = Object.assign({}, p.pendingEnrichment);
+                var changed = false;
+                var updated = Object.assign({}, p);
+
+                if (pending.address) {
+                    var needsAddr = !updated.address || updated.address === formatCoords(updated.lat, updated.lng);
+                    if (!needsAddr) {
+                        pending.address = false;
+                        changed = true;
+                    } else {
+                        var addr = await reverseGeocode(updated.lat, updated.lng);
+                        if (addr) {
+                            updated.address = addr;
+                            pending.address = false;
+                            changed = true;
+                        }
+                    }
+                }
+                if (pending.elevation) {
+                    if (updated.elevation !== null && updated.elevation !== undefined) {
+                        pending.elevation = false;
+                        changed = true;
+                    } else {
+                        var elev = await fetchElevation(updated.lat, updated.lng);
+                        if (elev !== null) {
+                            updated.elevation = elev;
+                            pending.elevation = false;
+                            changed = true;
+                        }
+                    }
+                }
+                if (pending.temperature) {
+                    if (updated.temperature !== null && updated.temperature !== undefined) {
+                        pending.temperature = false;
+                        changed = true;
+                    } else {
+                        var temp = await fetchTemperatureForVisit(updated.lat, updated.lng, updated.visitDate);
+                        if (temp !== null) {
+                            updated.temperature = temp;
+                            pending.temperature = false;
+                            changed = true;
+                        }
+                    }
+                }
+
+                updated.pendingEnrichment = normalizePendingEnrichment(pending);
+                if (changed || updated.pendingEnrichment !== p.pendingEnrichment) {
+                    await storagePutPlace(updated);
+                }
+                return !updated.pendingEnrichment;
+            }
+
+            async function syncPendingPlaces(isManual) {
+                if (isSyncingPending) return;
+                if (navigator.onLine === false) {
+                    if (isManual) showToast('Sin cobertura. Se completará cuando vuelva la señal.');
+                    updateOfflineUI();
+                    return;
+                }
+                var pendingList = getPendingPlaces();
+                if (!pendingList.length) {
+                    updateOfflineUI();
+                    return;
+                }
+
+                isSyncingPending = true;
+                updateOfflineUI();
+                if (isManual) showToast('Completando ' + pendingList.length + (pendingList.length === 1 ? ' lugar pendiente...' : ' lugares pendientes...'), 2200);
+
+                var completedCount = 0;
+                var usedNominatim = false;
+                for (var i = 0; i < pendingList.length; i++) {
+                    if (navigator.onLine === false) break;
+                    var item = pendingList[i];
+                    if (usedNominatim && item.pendingEnrichment && item.pendingEnrichment.address) {
+                        await sleepMs(1100);
+                    }
+                    if (item.pendingEnrichment && item.pendingEnrichment.address) usedNominatim = true;
+                    try {
+                        var done = await syncSinglePlaceById(item.id);
+                        if (done) completedCount++;
+                    } catch (err) {}
+                    updateOfflineUI();
+                }
+
+                isSyncingPending = false;
+                updateOfflineUI();
+                renderSavedMarkers();
+                renderExcelTable();
+
+                if (openDetailPlaceId && $('detailModal') && $('detailModal').classList.contains('open')) {
+                    openPlaceDetailSheet(openDetailPlaceId);
+                }
+
+                var remaining = getPendingPlaces().length;
+                if (completedCount > 0) {
+                    showToast('✅ ' + completedCount + (completedCount === 1 ? ' lugar completado' : ' lugares completados') + (remaining ? ' (' + remaining + ' pendientes)' : ''), 3200);
+                } else if (isManual && remaining > 0) {
+                    showToast('Aún no se pudieron completar los datos. Reinténtalo con mejor señal.', 2600);
+                }
+            }
+
+            function handleConnectionRestored() {
+                updateOfflineUI();
+                reloadMapTiles();
+                var pendingCount = getPendingPlaces().length;
+                if (pendingCount > 0) {
+                    showToast('📶 Cobertura recuperada · Cargando mapa y ' + pendingCount + (pendingCount === 1 ? ' sitio pendiente...' : ' sitios pendientes...'), 2600);
+                    setTimeout(function () { syncPendingPlaces(false); }, 900);
+                } else {
+                    showToast('📶 Cobertura recuperada · Mapa actualizado', 1800);
+                }
             }
 
             async function searchPlacesNominatim(query) {
@@ -2792,7 +3071,7 @@
                         '<button type="button" data-xl-map="' + safeId + '" title="Ver en mapa" class="w-7 h-7 rounded-lg bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center text-sm active:scale-90">📍</button>' +
                         '<button type="button" data-xl-edit="' + safeId + '" title="Editar" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-sm active:scale-90">✏️</button>' +
                         '</div></td>' +
-                        '<td class="font-bold text-gray-900"><div class="truncate max-w-[190px]">' + escapeHtml(p.name) + '</div></td>' +
+                        '<td class="font-bold text-gray-900"><div class="truncate max-w-[190px]">' + (p.pendingEnrichment ? '<span title="Pendiente de completar datos al tener cobertura" class="mr-1">⏳</span>' : '') + escapeHtml(p.name) + '</div></td>' +
                         '<td>' + catCell + '</td>' +
                         '<td class="text-center">' + elecCell + '</td>' +
                         '<td class="whitespace-nowrap">' + (p.group ? '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[11px]">' + escapeHtml(p.group) + '</span>' : '<span class="text-gray-400">—</span>') + '</td>' +
@@ -2838,9 +3117,10 @@
 
             /* 11. FICHA DE DETALLE */
             function openPlaceDetailSheet(id) {
-                var place = savedPlaces.find(function (p) { return p.id === id; });
+                var place = savedPlaces.find(function (p) { return p.id === id; }) || allPlaces.find(function (p) { return p.id === id; });
                 var content = $('detailContent');
                 if (!place || !content) return;
+                openDetailPlaceId = place.id;
                 var cat = getCategoryById(place.category);
                 var isAreaAc = place.category === 'area_ac';
                 var userPhotos = Array.isArray(place.photos) ? place.photos : [];
@@ -2905,6 +3185,19 @@
                         '</div>';
                 }
 
+                var pendingDetailHtml = '';
+                if (place.pendingEnrichment) {
+                    var missingLabels = [];
+                    if (place.pendingEnrichment.address) missingLabels.push('dirección');
+                    if (place.pendingEnrichment.elevation) missingLabels.push('altitud');
+                    if (place.pendingEnrichment.temperature) missingLabels.push('temperatura');
+                    pendingDetailHtml =
+                        '<div class="rounded-2xl p-3 bg-amber-50 border border-amber-300/80 flex items-center justify-between gap-2">' +
+                        '<div class="text-[12px] text-amber-900 leading-snug"><span class="font-bold">⏳ Pendiente de cobertura:</span> falta completar ' + escapeHtml(missingLabels.join(', ')) + '.</div>' +
+                        (navigator.onLine !== false ? '<button type="button" id="detailSyncNowBtn" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 text-white text-[11.5px] font-bold active:scale-95">Completar</button>' : '') +
+                        '</div>';
+                }
+
                 content.innerHTML =
                     '<div class="flex items-start justify-between gap-3">' +
                     '<div class="flex items-center gap-3 min-w-0">' + headerBadge +
@@ -2914,7 +3207,7 @@
                     '</div></div></div>' +
                     '<button type="button" id="closeDetailInnerBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm shrink-0">✕</button>' +
                     '</div>' +
-                    elecSelectorHtml + galleryHtml +
+                    pendingDetailHtml + elecSelectorHtml + galleryHtml +
                     ((dateStr || depStr || (computedNights !== null && !isCarPlace) || hasAcc || hasElev || hasTemp) ? '<div class="flex flex-wrap gap-2">' +
                         (dateStr ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🗓️ ' + (!isCarPlace ? 'Llegada: ' : '') + escapeHtml(dateStr) + '</span>' : '') +
                         ((!isCarPlace && depStr) ? '<span class="inline-flex items-center gap-1.5 bg-white border border-gray-200/70 rounded-xl px-3 py-1.5 text-[12px] font-medium text-gray-700 shadow-sm">🏁 Salida: ' + escapeHtml(depStr) + '</span>' : '') +
@@ -2938,7 +3231,18 @@
                     '<button type="button" id="detailDeleteBtn" class="py-2.5 rounded-2xl bg-red-50 border border-red-100 text-[#FF3B30] text-[13px] font-semibold active:scale-95">🗑️ Borrar</button>' +
                     '</div>';
 
-                on('closeDetailInnerBtn', 'click', function () { closeOverlay('detailModal'); });
+                on('closeDetailInnerBtn', 'click', function () { openDetailPlaceId = null; closeOverlay('detailModal'); });
+                on('detailSyncNowBtn', 'click', async function () {
+                    showToast('Completando datos del lugar...', 1800);
+                    await syncSinglePlaceById(place.id);
+                    updateOfflineUI();
+                    renderSavedMarkers();
+                    renderExcelTable();
+                    openPlaceDetailSheet(place.id);
+                    var updated = allPlaces.find(function (x) { return x.id === place.id; });
+                    if (updated && !updated.pendingEnrichment) showToast('✅ Datos completados');
+                    else showToast('Algunos datos siguen pendientes de señal');
+                });
 
                 on('copyCoordsBtn', 'click', function () { copyTextToClipboard(coordsStr, 'Coordenadas copiadas'); });
                 on('detailMapBtn', 'click', function () {
@@ -2990,6 +3294,17 @@
                 var doTemp = Boolean(o.updateTemperature);
                 var seq = ++formMapLookupSeq;
 
+                if (navigator.onLine === false) {
+                    if (doAddr) formGeoFailed.address = true;
+                    if (doElev) formGeoFailed.elevation = true;
+                    if (doTemp) formGeoFailed.temperature = true;
+                    if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                    if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
+                    if ($('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
+                    updateOfflineUI();
+                    return [null, null, null];
+                }
+
                 if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
                 if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.remove('hidden');
                 if (doTemp && $('tempLoadingTag')) $('tempLoadingTag').classList.remove('hidden');
@@ -3009,14 +3324,29 @@
                 var resolvedAddr = results[0];
                 var resolvedElev = results[1];
                 var resolvedTemp = results[2];
-                if (doAddr && resolvedAddr && $('placeAddressInput')) {
-                    $('placeAddressInput').value = resolvedAddr;
+                if (doAddr) {
+                    if (resolvedAddr && $('placeAddressInput')) {
+                        $('placeAddressInput').value = resolvedAddr;
+                        formGeoFailed.address = false;
+                    } else {
+                        formGeoFailed.address = true;
+                    }
                 }
-                if (doElev && resolvedElev !== null && $('placeElevationInput')) {
-                    $('placeElevationInput').value = resolvedElev;
+                if (doElev) {
+                    if (resolvedElev !== null && $('placeElevationInput')) {
+                        $('placeElevationInput').value = resolvedElev;
+                        formGeoFailed.elevation = false;
+                    } else {
+                        formGeoFailed.elevation = true;
+                    }
                 }
-                if (doTemp && resolvedTemp !== null && $('placeTemperatureInput')) {
-                    $('placeTemperatureInput').value = resolvedTemp;
+                if (doTemp) {
+                    if (resolvedTemp !== null && $('placeTemperatureInput')) {
+                        $('placeTemperatureInput').value = resolvedTemp;
+                        formGeoFailed.temperature = false;
+                    } else {
+                        formGeoFailed.temperature = true;
+                    }
                 }
                 return results;
             }
@@ -3071,6 +3401,7 @@
                         if ($('placeLatInput')) $('placeLatInput').value = c.lat.toFixed(6);
                         if ($('placeLngInput')) $('placeLngInput').value = c.lng.toFixed(6);
                         if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
+                        formCoordsTouched = true;
                         updateFormMapCoordsPill(c.lat, c.lng);
 
                         if (formMapGeocodeTimer) clearTimeout(formMapGeocodeTimer);
@@ -3227,18 +3558,28 @@
                 updateFormServicesUI();
                 renderFormPhotosPreview();
 
+                formGeoFailed = { address: false, elevation: false, temperature: false };
+                formCoordsTouched = false;
+                updateOfflineUI();
+
                 var center = map ? map.getCenter() : getInitialCenter();
                 var lat = activeLocation ? activeLocation.lat : center.lat;
                 var lng = activeLocation ? activeLocation.lng : center.lng;
                 var addr = activeLocation ? activeLocation.address : '';
+                var initAcc = (activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null;
+                var initAlt = (activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null;
+
                 if ($('placeLatInput')) $('placeLatInput').value = Number(lat).toFixed(6);
                 if ($('placeLngInput')) $('placeLngInput').value = Number(lng).toFixed(6);
                 if ($('placeAddressInput')) $('placeAddressInput').value = addr || formatCoords(lat, lng);
+                if (initAcc !== null && $('placeAccuracyInput')) $('placeAccuracyInput').value = initAcc;
+                if (initAlt !== null && $('placeElevationInput')) $('placeElevationInput').value = initAlt;
 
                 openOverlay('formModal');
                 initOrUpdateFormMap(lat, lng);
                 var needsAddr = !addr || addr === formatCoords(lat, lng);
-                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: true, updateTemperature: true });
+                var needsElev = initAlt === null;
+                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: needsElev, updateTemperature: true });
                 if (needsAddr && geoRes && geoRes[0] && $('editPlaceId') && !$('editPlaceId').value) {
                     activeLocation.address = geoRes[0];
                 }
@@ -3276,6 +3617,9 @@
                 renderCategorySelector();
                 updateFormServicesUI();
                 renderFormPhotosPreview();
+                formGeoFailed = { address: false, elevation: false, temperature: false };
+                formCoordsTouched = false;
+                updateOfflineUI();
                 formMapLookupSeq++;
                 if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
                 if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
@@ -3311,6 +3655,19 @@
                 var priceVal = priceRaw !== '' && !isNaN(parseFloat(priceRaw)) && parseFloat(priceRaw) >= 0 ? parseFloat(priceRaw) : null;
                 var priceElecVal = priceElecRaw !== '' && !isNaN(parseFloat(priceElecRaw)) && parseFloat(priceElecRaw) >= 0 ? parseFloat(priceElecRaw) : null;
 
+                var finalAddr = ($('placeAddressInput') ? $('placeAddressInput').value.trim() : '') || formatCoords(lat, lng);
+                var finalElev = elevRaw !== '' && !isNaN(parseFloat(elevRaw)) ? parseFloat(elevRaw) : null;
+                var isNewRecord = !existingId;
+                var isOfflineNow = navigator.onLine === false;
+                var addrIsCoords = !finalAddr || finalAddr === formatCoords(lat, lng);
+                var prevPending = (existing && existing.pendingEnrichment) ? existing.pendingEnrichment : {};
+
+                var pendingObj = normalizePendingEnrichment({
+                    address: addrIsCoords && (isOfflineNow || formGeoFailed.address || (isNewRecord && addrIsCoords) || Boolean(prevPending.address)),
+                    elevation: (finalElev === null) && (isOfflineNow || formGeoFailed.elevation || (isNewRecord && isOfflineNow) || (formCoordsTouched && isOfflineNow) || Boolean(prevPending.elevation)),
+                    temperature: (tempVal === null) && ((isNewRecord && (isOfflineNow || formGeoFailed.temperature)) || Boolean(prevPending.temperature))
+                });
+
                 var placeObj = Object.assign({}, existing || {}, {
                     id: existingId ? sanitizeId(existingId) : sanitizeId(''),
                     name: name,
@@ -3319,11 +3676,11 @@
                     departureDate: depIso,
                     nights: nightsVal,
                     creationDate: (existing && existing.creationDate) ? existing.creationDate : new Date().toISOString(),
-                    address: ($('placeAddressInput') ? $('placeAddressInput').value.trim() : '') || formatCoords(lat, lng),
+                    address: finalAddr,
                     lat: lat,
                     lng: lng,
                     accuracy: accVal,
-                    elevation: elevRaw !== '' && !isNaN(parseFloat(elevRaw)) ? parseFloat(elevRaw) : null,
+                    elevation: finalElev,
                     temperature: tempVal,
                     pinColor: (existing && existing.pinColor) ? existing.pinColor : 'red',
                     vehicleType: vType,
@@ -3336,16 +3693,22 @@
                     priceElectricity: priceElecVal,
                     notes: $('placeNotesInput') ? $('placeNotesInput').value.trim() : '',
                     photos: currentFormPhotos.map(sanitizePhotoDataUrl).filter(Boolean),
+                    pendingEnrichment: pendingObj,
                     createdAt: existing ? existing.createdAt : Date.now()
                 });
 
                 await storagePutPlace(placeObj);
+                updateOfflineUI();
                 renderSavedMarkers();
                 renderExcelTable();
                 closeOverlay('formModal');
                 if (tempMarker && map) { map.removeLayer(tempMarker); tempMarker = null; }
                 if (activeViewMode === 'map' && map) map.flyTo([lat, lng], 16, { duration: 0.9 });
-                showToast(existingId ? 'Lugar actualizado' : ('"' + name + '" guardado'));
+                if (pendingObj && isOfflineNow) {
+                    showToast('📍 "' + name + '" guardado sin cobertura. Se completará al tener señal.', 3000);
+                } else {
+                    showToast(existingId ? 'Lugar actualizado' : ('"' + name + '" guardado'));
+                }
             }
 
             /* 13. EXPORTAR (SOLO XML Y GPX) */
@@ -4158,6 +4521,8 @@
                 on('menuSelectAcBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('autocaravana', false); });
                 on('menuSelectCarBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('coche', false); });
                 on('menuIoBtn', 'click', function () { closeHeaderMenu(); openIoModal('import'); });
+                on('menuSyncPendingBtn', 'click', function () { closeHeaderMenu(); syncPendingPlaces(true); });
+                on('pendingSyncBtn', 'click', function () { syncPendingPlaces(true); });
 
                 function openDeleteRecordsModal() {
                     closeHeaderMenu();
@@ -4264,7 +4629,7 @@
                 }
                 on('recenterGpsBtn', 'click', function () { if ($('layerMenu')) $('layerMenu').classList.add('hidden'); requestUserLocation(true); });
 
-                on('detailBackdrop', 'click', function () { closeOverlay('detailModal'); });
+                on('detailBackdrop', 'click', function () { openDetailPlaceId = null; closeOverlay('detailModal'); });
                 on('formBackdrop', 'click', function () { closeOverlay('formModal'); });
                 on('cancelFormBtn', 'click', function () { closeOverlay('formModal'); });
                 on('quickSaveHeaderBtn', 'click', function () {
@@ -4301,6 +4666,15 @@
 
                 async function detectFromCoords(lat, lng, fromGps, needElev) {
                     var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
+                    if (navigator.onLine === false) {
+                        if (fromGps && $('placeAddressInput')) $('placeAddressInput').value = formatCoords(lat, lng);
+                        formGeoFailed.address = true;
+                        if (needElev !== false) formGeoFailed.elevation = true;
+                        if (isNewPlace) formGeoFailed.temperature = true;
+                        if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                        showToast(fromGps ? '📍 Coordenadas GPS cargadas (sin cobertura)' : 'Sin cobertura: se completará al recuperar señal', 2400);
+                        return;
+                    }
                     var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: needElev !== false, updateTemperature: isNewPlace });
                     var addr = res && res[0];
                     if (addr) {
@@ -4520,6 +4894,30 @@
                 try { initMap(); } catch (e) { console.error('initMap:', e); }
                 try { renderSavedMarkers(); } catch (e) {}
 
+                updateOfflineUI();
+                window.addEventListener('online', handleConnectionRestored);
+                window.addEventListener('offline', function () {
+                    updateOfflineUI();
+                    showToast('📡 Sin cobertura · Modo offline activo', 2200);
+                });
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible') {
+                        updateOfflineUI();
+                        if (navigator.onLine !== false) {
+                            reloadMapTiles();
+                            if (getPendingPlaces().length > 0) {
+                                setTimeout(function () { syncPendingPlaces(false); }, 600);
+                            }
+                        }
+                    }
+                });
+
+                if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                    window.addEventListener('load', function () {
+                        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+                    });
+                }
+
                 setTimeout(function () {
                     initStorageBackend()
                         .then(function () { return storageGetAll(); })
@@ -4527,8 +4925,12 @@
                             allPlaces = places;
                             syncActivePlaces();
                             updateVehicleUI();
+                            updateOfflineUI();
                             renderSavedMarkers();
                             if (activeViewMode === 'list') renderExcelTable();
+                            if (navigator.onLine !== false && getPendingPlaces().length > 0) {
+                                setTimeout(function () { syncPendingPlaces(false); }, 1200);
+                            }
                         })
                         .catch(function (e) { console.error('storage:', e); });
                 }, 180);
