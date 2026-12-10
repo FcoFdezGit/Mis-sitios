@@ -888,6 +888,10 @@
                 <span class="flex items-center gap-2"><span class="text-base">🔄</span><span>Completar pendientes</span></span>
                 <span id="menuPendingCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
             </button>
+            <button id="menuAutoGroupBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-indigo-700 hover:bg-indigo-50 active:scale-[0.98] transition-all">
+                <span class="text-base">🗺️</span>
+                <span>Actualizar grupos (Comarca)</span>
+            </button>
             <div class="my-1 border-t border-gray-200/80"></div>
             <button id="menuDeleteRecordsBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-[#FF3B30] hover:bg-red-50 active:scale-[0.98] transition-all">
                 <span class="text-base">🗑️</span>
@@ -1078,7 +1082,7 @@
                 <!-- Aviso modo offline dentro del formulario -->
                 <div id="formOfflineNotice" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-50 border border-amber-300/80 text-amber-900 text-[12px] leading-snug font-medium flex items-start gap-2">
                     <span class="text-sm shrink-0">📡</span>
-                    <span><strong>Sin cobertura:</strong> guarda el lugar con tus coordenadas GPS. La dirección, altitud y temperatura se completarán automáticamente en cuanto recuperes la señal.</span>
+                    <span><strong>Sin cobertura:</strong> guarda el lugar con tus coordenadas GPS. La comarca/grupo, dirección, altitud y temperatura se completarán automáticamente en cuanto recuperes la señal.</span>
                 </div>
 
                 <!-- Bloque agrupado: Mapa + Grupo + Nombre + Dirección + Coordenadas, precisión y altitud -->
@@ -1106,8 +1110,14 @@
                     </div>
 
                     <div class="px-4 py-3">
-                        <label for="placeGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Grupo / Colección</label>
-                        <input id="placeGroupInput" type="text" list="groupsDatalist" placeholder="Ej. 2026, Pirineos..." class="w-full text-[15px] text-gray-800 placeholder-gray-400 outline-none bg-transparent" />
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label for="placeGroupInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Grupo (Comarca / Provincia)</label>
+                            <div class="flex items-center gap-1.5">
+                                <span id="groupLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Zona...</span>
+                                <button type="button" id="refreshGroupBtn" title="Detectar comarca, provincia, comunidad o país automáticamente" class="bg-indigo-50 text-indigo-700 text-[11.5px] font-semibold px-2.5 py-1 rounded-xl active:scale-95">🗺️ Auto</button>
+                            </div>
+                        </div>
+                        <input id="placeGroupInput" type="text" list="groupsDatalist" placeholder="Auto: comarca, provincia, comunidad o país..." class="w-full text-[15px] text-gray-800 placeholder-gray-400 outline-none bg-transparent" />
                         <datalist id="groupsDatalist"></datalist>
                     </div>
                     <div class="px-4 py-3">
@@ -1513,6 +1523,74 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: ACTUALIZAR GRUPOS POR COMARCA / PROVINCIA ==================== -->
+    <div id="autoGroupModal" class="modal-overlay z-[1660]">
+        <div id="autoGroupBackdrop" class="sheet-backdrop"></div>
+        <div class="sheet-panel max-h-[88dvh]">
+            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
+                <h2 class="text-[17.5px] font-bold text-gray-900">Actualizar grupos por zona</h2>
+                <button type="button" id="closeAutoGroupBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
+            </div>
+            <div class="p-4 space-y-3.5 overflow-y-auto safe-sheet-bottom">
+                <div class="rounded-2xl p-3.5 bg-indigo-50/80 border border-indigo-200/80 text-[12.5px] text-indigo-950 leading-snug">
+                    Asigna automáticamente el nombre del grupo a partir de las coordenadas siguiendo este orden:
+                    <strong>Comarca → Provincia → Comunidad Autónoma → País</strong>.
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Vehículos a actualizar</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-ag-scope="active" class="ag-scope-btn py-2.5 px-3 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-left">
+                            <div id="agScopeActiveTitle" class="text-[13px] font-bold">🚐 Autocaravana</div>
+                            <div id="agScopeActiveCount" class="text-[11px] opacity-80">0 lugares</div>
+                        </button>
+                        <button type="button" data-ag-scope="all" class="ag-scope-btn py-2.5 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-left">
+                            <div class="text-[13px] font-bold">🚐 + 🚗 Todos</div>
+                            <div id="agScopeAllCount" class="text-[11px] opacity-80">0 lugares</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Qué registros cambiar</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-ag-mode="all" class="ag-mode-btn py-2.5 px-3 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-left">
+                            <div class="text-[13px] font-bold">Todos</div>
+                            <div class="text-[11px] opacity-80">Recalcular todos los grupos</div>
+                        </button>
+                        <button type="button" data-ag-mode="empty_or_year" class="ag-mode-btn py-2.5 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-left">
+                            <div class="text-[13px] font-bold">Solo vacíos / años</div>
+                            <div class="text-[11px] opacity-80">Ej. sin grupo o "2026"</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="autoGroupProgressWrap" class="hidden bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-semibold text-gray-700">
+                        <span id="autoGroupProgressLabel" class="truncate pr-2">Preparando...</span>
+                        <span id="autoGroupProgressPct" class="text-[#007AFF] shrink-0">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+                        <div id="autoGroupProgressBar" class="h-full bg-[#007AFF] rounded-full transition-all duration-150" style="width:0%"></div>
+                    </div>
+                    <p class="text-[11px] text-gray-400 leading-snug">Cada lugar se guarda al instante. Si detienes el proceso, lo ya actualizado se conserva.</p>
+                </div>
+
+                <div id="autoGroupStatusBox" class="hidden rounded-2xl p-3.5 text-[12.5px] leading-snug font-medium whitespace-pre-line"></div>
+
+                <div class="flex gap-2">
+                    <button type="button" id="startAutoGroupBtn" class="flex-1 py-3 rounded-2xl bg-[#007AFF] text-white font-semibold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform">
+                        Iniciar actualización
+                    </button>
+                    <button type="button" id="stopAutoGroupBtn" class="hidden px-4 py-3 rounded-2xl bg-red-50 border border-red-200 text-[#FF3B30] font-bold text-[14px] active:scale-95">
+                        Detener
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== LIGHTBOX DE FOTOS ==================== -->
     <div id="lightbox">
         <div class="fixed left-4 right-4 flex items-center justify-between z-10" style="top: calc(env(safe-area-inset-top, 0px) + 14px);">
@@ -1649,7 +1727,11 @@
             var formMapSyncing = false;
             var formMapGeocodeTimer = null;
             var formMapLookupSeq = 0;
-            var formGeoFailed = { address: false, elevation: false, temperature: false };
+            var formGeoFailed = { address: false, group: false, elevation: false, temperature: false };
+            var autoGroupScope = 'active';
+            var autoGroupMode = 'all';
+            var isRunningAutoGroup = false;
+            var cancelAutoGroupRequested = false;
             var formCoordsTouched = false;
             var isSyncingPending = false;
             var openDetailPlaceId = null;
@@ -2026,10 +2108,11 @@
                 if (!raw || typeof raw !== 'object') return null;
                 var obj = {
                     address: Boolean(raw.address),
+                    group: Boolean(raw.group),
                     elevation: Boolean(raw.elevation),
                     temperature: Boolean(raw.temperature)
                 };
-                return (obj.address || obj.elevation || obj.temperature) ? obj : null;
+                return (obj.address || obj.group || obj.elevation || obj.temperature) ? obj : null;
             }
 
             function createVisitId() {
@@ -2426,11 +2509,14 @@
                     if ($('layerMenu')) $('layerMenu').classList.add('hidden');
                     var lat = e.latlng.lat, lng = e.latlng.lng;
                     setTempMarker(lat, lng);
-                    activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), accuracy: 0, altitude: null };
+                    activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), group: '', accuracy: 0, altitude: null };
                     showToast('Punto fijado. Pulsa "+" para guardarlo.', 2000);
                     if (navigator.onLine) {
-                        var addr = await reverseGeocode(lat, lng);
-                        if (addr && activeLocation.lat === lat && activeLocation.lng === lng) activeLocation.address = addr;
+                        var det = await reverseGeocodeDetails(lat, lng);
+                        if (det && activeLocation.lat === lat && activeLocation.lng === lng) {
+                            if (det.address) activeLocation.address = det.address;
+                            if (det.group) activeLocation.group = det.group;
+                        }
                     }
                 });
 
@@ -2473,15 +2559,18 @@
                         var acc = (typeof pos.coords.accuracy === 'number' && !isNaN(pos.coords.accuracy)) ? Math.round(pos.coords.accuracy) : null;
                         var alt = (typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude)) ? Math.round(pos.coords.altitude) : null;
                         userGpsCoords = { lat: lat, lng: lng, accuracy: acc, altitude: alt, ts: Date.now() };
-                        activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), accuracy: acc, altitude: alt };
+                        activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), group: '', accuracy: acc, altitude: alt };
                         setUserMarker(lat, lng);
                         if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                         if (isManual) {
                             showToast(navigator.onLine ? 'Ubicación actualizada' : 'Ubicación GPS fijada (sin cobertura)', 1700);
                         }
                         if (navigator.onLine) {
-                            var addr = await reverseGeocode(lat, lng);
-                            if (addr) activeLocation.address = addr;
+                            var det = await reverseGeocodeDetails(lat, lng);
+                            if (det) {
+                                if (det.address) activeLocation.address = det.address;
+                                if (det.group) activeLocation.group = det.group;
+                            }
                         }
                     },
                     function () { if (isManual) showToast('GPS bloqueado o sin señal. Toca el mapa o usa la lupa.', 2400); },
@@ -2490,20 +2579,64 @@
             }
 
             /* 9. GEOCODIFICACIÓN NOMINATIM */
-            async function reverseGeocode(lat, lng) {
+            function isAutoReplaceableGroup(val) {
+                var s = String(val || '').trim();
+                if (!s) return true;
+                return /^(19|20)\d{2}$/.test(s);
+            }
+
+            function extractGroupFromAddress(a) {
+                if (!a || typeof a !== 'object') return '';
+                /* Prioridad solicitada: 1. Comarca (county) -> 2. Provincia (province) -> 3. Comunidad Autónoma (state/region) -> 4. País (country) */
+                var candidates = [
+                    a.county,
+                    a.province,
+                    a.state_district,
+                    a.state,
+                    a.region,
+                    a.country
+                ];
+                for (var i = 0; i < candidates.length; i++) {
+                    var val = candidates[i] ? String(candidates[i]).trim() : '';
+                    if (val && !/^\d+$/.test(val)) return val;
+                }
+                return '';
+            }
+
+            async function reverseGeocodeDetails(lat, lng) {
+                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6500) : null;
+                var opts = ctrl ? { signal: ctrl.signal, headers: { 'Accept': 'application/json' } } : { headers: { 'Accept': 'application/json' } };
                 try {
-                    var res = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&accept-language=es', { headers: { 'Accept': 'application/json' } });
+                    var res = await fetch(
+                        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' + Number(lat).toFixed(6) + '&lon=' + Number(lng).toFixed(6) + '&accept-language=es',
+                        opts
+                    );
                     if (!res.ok) return null;
                     var data = await res.json();
+                    var addrStr = null;
+                    var groupStr = '';
                     if (data && data.address) {
                         var a = data.address;
                         var main = a.road || a.pedestrian || a.park || a.tourism || a.amenity || a.suburb || '';
                         var num = a.house_number ? (' ' + a.house_number) : '';
                         var city = a.city || a.town || a.village || a.municipality || '';
-                        return [main + num, city].filter(Boolean).join(', ') || data.display_name || null;
+                        addrStr = [main + num, city].filter(Boolean).join(', ') || data.display_name || null;
+                        groupStr = extractGroupFromAddress(a);
+                    } else if (data && data.display_name) {
+                        addrStr = data.display_name;
                     }
-                    return data.display_name || null;
-                } catch (e) { return null; }
+                    return { address: addrStr, group: groupStr || null };
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            }
+
+            async function reverseGeocode(lat, lng) {
+                var det = await reverseGeocodeDetails(lat, lng);
+                return det ? det.address : null;
             }
 
             async function fetchElevation(lat, lng) {
@@ -2703,17 +2836,33 @@
                 var changed = false;
                 var updated = Object.assign({}, p);
 
-                if (pending.address) {
-                    var needsAddr = !updated.address || updated.address === formatCoords(updated.lat, updated.lng);
-                    if (!needsAddr) {
-                        pending.address = false;
-                        changed = true;
-                    } else {
-                        var addr = await reverseGeocode(updated.lat, updated.lng);
-                        if (addr) {
-                            updated.address = addr;
-                            pending.address = false;
-                            changed = true;
+                if (pending.address || pending.group) {
+                    var needsAddr = pending.address && (!updated.address || updated.address === formatCoords(updated.lat, updated.lng));
+                    var needsGrp = pending.group && isAutoReplaceableGroup(updated.group);
+                    if (!needsAddr && pending.address) { pending.address = false; changed = true; }
+                    if (!needsGrp && pending.group) { pending.group = false; changed = true; }
+                    if (needsAddr || needsGrp) {
+                        var det = await reverseGeocodeDetails(updated.lat, updated.lng);
+                        if (det) {
+                            if (needsAddr && det.address) {
+                                updated.address = det.address;
+                                pending.address = false;
+                                changed = true;
+                            }
+                            if (needsGrp && det.group) {
+                                var prevGrp = updated.group || '';
+                                updated.group = det.group;
+                                if (Array.isArray(updated.visits)) {
+                                    updated.visits = updated.visits.map(function (v) {
+                                        if (v && (isAutoReplaceableGroup(v.group) || v.group === prevGrp)) {
+                                            return Object.assign({}, v, { group: det.group });
+                                        }
+                                        return v;
+                                    });
+                                }
+                                pending.group = false;
+                                changed = true;
+                            }
                         }
                     }
                 }
@@ -2773,10 +2922,11 @@
                 for (var i = 0; i < pendingList.length; i++) {
                     if (navigator.onLine === false) break;
                     var item = pendingList[i];
-                    if (usedNominatim && item.pendingEnrichment && item.pendingEnrichment.address) {
+                    var needsNom = item.pendingEnrichment && (item.pendingEnrichment.address || item.pendingEnrichment.group);
+                    if (usedNominatim && needsNom) {
                         await sleepMs(1100);
                     }
-                    if (item.pendingEnrichment && item.pendingEnrichment.address) usedNominatim = true;
+                    if (needsNom) usedNominatim = true;
                     try {
                         var done = await syncSinglePlaceById(item.id);
                         if (done) completedCount++;
@@ -2820,7 +2970,7 @@
                 if (!query || query.trim().length < 2) { resultsEl.classList.add('hidden'); return; }
                 if (spinner) spinner.classList.remove('hidden');
                 try {
-                    var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(query.trim()) + '&accept-language=es', { headers: { 'Accept': 'application/json' } });
+                    var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=' + encodeURIComponent(query.trim()) + '&accept-language=es', { headers: { 'Accept': 'application/json' } });
                     if (!res.ok) throw new Error();
                     var list = await res.json();
                     if (!list.length) {
@@ -2830,7 +2980,8 @@
                             var parts = it.display_name.split(',');
                             var title = parts[0] || it.display_name;
                             var sub = parts.slice(1, 3).join(',').trim();
-                            return '<button type="button" class="w-full text-left px-4 py-3 hover:bg-black/5 flex items-start gap-3" data-lat="' + escapeHtml(String(it.lat)) + '" data-lng="' + escapeHtml(String(it.lon)) + '" data-name="' + escapeHtml(title) + '" data-address="' + escapeHtml(it.display_name) + '">' +
+                            var grp = extractGroupFromAddress(it.address);
+                            return '<button type="button" class="w-full text-left px-4 py-3 hover:bg-black/5 flex items-start gap-3" data-lat="' + escapeHtml(String(it.lat)) + '" data-lng="' + escapeHtml(String(it.lon)) + '" data-name="' + escapeHtml(title) + '" data-address="' + escapeHtml(it.display_name) + '" data-group="' + escapeHtml(grp) + '">' +
                                 '<span class="w-8 h-8 rounded-full bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0 mt-0.5 text-sm">📍</span>' +
                                 '<div class="min-w-0 flex-1"><div class="text-[14px] font-semibold text-gray-900 truncate">' + escapeHtml(title) + '</div><div class="text-[12px] text-gray-500 truncate">' + escapeHtml(sub || it.display_name) + '</div></div>' +
                                 '</button>';
@@ -2838,7 +2989,7 @@
                         resultsEl.querySelectorAll('button').forEach(function (btn) {
                             btn.addEventListener('click', function () {
                                 var lat = parseFloat(btn.dataset.lat), lng = parseFloat(btn.dataset.lng);
-                                activeLocation = { lat: lat, lng: lng, address: btn.dataset.address };
+                                activeLocation = { lat: lat, lng: lng, address: btn.dataset.address, group: btn.dataset.group || '' };
                                 setTempMarker(lat, lng);
                                 if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                                 if ($('searchInput')) $('searchInput').value = btn.dataset.name;
@@ -3375,6 +3526,7 @@
                 var pendingDetailHtml = '';
                 if (place.pendingEnrichment) {
                     var missingLabels = [];
+                    if (place.pendingEnrichment.group) missingLabels.push('grupo/comarca');
                     if (place.pendingEnrichment.address) missingLabels.push('dirección');
                     if (place.pendingEnrichment.elevation) missingLabels.push('altitud');
                     if (place.pendingEnrichment.temperature) missingLabels.push('temperatura');
@@ -3483,46 +3635,63 @@
             async function refreshFormGeoDetails(lat, lng, opts) {
                 var o = opts || {};
                 var doAddr = o.updateAddress !== false;
+                var doGroup = o.updateGroup !== undefined ? Boolean(o.updateGroup) : doAddr;
                 var doElev = o.updateElevation !== false;
                 var doTemp = Boolean(o.updateTemperature);
                 var seq = ++formMapLookupSeq;
 
                 if (navigator.onLine === false) {
                     if (doAddr) formGeoFailed.address = true;
+                    if (doGroup) formGeoFailed.group = true;
                     if (doElev) formGeoFailed.elevation = true;
                     if (doTemp) formGeoFailed.temperature = true;
                     if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                    if ($('groupLoadingTag')) $('groupLoadingTag').classList.add('hidden');
                     if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
                     if ($('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
                     updateOfflineUI();
-                    return [null, null, null];
+                    return [null, null, null, null];
                 }
 
                 if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.remove('hidden');
+                if (doGroup && $('groupLoadingTag')) $('groupLoadingTag').classList.remove('hidden');
                 if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.remove('hidden');
                 if (doTemp && $('tempLoadingTag')) $('tempLoadingTag').classList.remove('hidden');
 
-                var addrPromise = doAddr ? reverseGeocode(lat, lng) : Promise.resolve(null);
+                var geoPromise = (doAddr || doGroup) ? reverseGeocodeDetails(lat, lng) : Promise.resolve(null);
                 var elevPromise = doElev ? fetchElevation(lat, lng) : Promise.resolve(null);
                 var tempPromise = doTemp ? fetchCurrentTemperature(lat, lng) : Promise.resolve(null);
-                var results = await Promise.all([addrPromise, elevPromise, tempPromise]);
+                var rawRes = await Promise.all([geoPromise, elevPromise, tempPromise]);
+                var geoDet = rawRes[0];
+                var resolvedAddr = geoDet ? geoDet.address : null;
+                var resolvedGroup = geoDet ? geoDet.group : null;
+                var resolvedElev = rawRes[1];
+                var resolvedTemp = rawRes[2];
+                var results = [resolvedAddr, resolvedElev, resolvedTemp, resolvedGroup];
 
                 if (seq !== formMapLookupSeq) return results;
                 if (!$('formModal') || !$('formModal').classList.contains('open')) return results;
 
                 if (doAddr && $('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                if (doGroup && $('groupLoadingTag')) $('groupLoadingTag').classList.add('hidden');
                 if (doElev && $('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
                 if (doTemp && $('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
 
-                var resolvedAddr = results[0];
-                var resolvedElev = results[1];
-                var resolvedTemp = results[2];
                 if (doAddr) {
                     if (resolvedAddr && $('placeAddressInput')) {
                         $('placeAddressInput').value = resolvedAddr;
                         formGeoFailed.address = false;
                     } else {
                         formGeoFailed.address = true;
+                    }
+                }
+                if (doGroup) {
+                    if (resolvedGroup && $('placeGroupInput')) {
+                        $('placeGroupInput').value = resolvedGroup;
+                        formGeoFailed.group = false;
+                        syncPrimaryVisitFromTopFields();
+                    } else {
+                        formGeoFailed.group = true;
                     }
                 }
                 if (doElev) {
@@ -3601,7 +3770,7 @@
                         formMapGeocodeTimer = setTimeout(function () {
                             if (!$('formModal') || !$('formModal').classList.contains('open')) return;
                             var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
-                            refreshFormGeoDetails(c.lat, c.lng, { updateAddress: true, updateElevation: true, updateTemperature: isNewPlace });
+                            refreshFormGeoDetails(c.lat, c.lng, { updateAddress: true, updateGroup: true, updateElevation: true, updateTemperature: isNewPlace });
                         }, 450);
                     });
 
@@ -3783,9 +3952,11 @@
             }
 
             function addNewVisitToForm(scrollToCard) {
+                var inheritedGroup = ($('placeGroupInput') ? $('placeGroupInput').value.trim() : '') ||
+                    (currentFormVisits.length && currentFormVisits[0].group ? currentFormVisits[0].group : '');
                 var newVisit = normalizeVisitItem({
                     id: createVisitId(),
-                    group: String(new Date().getFullYear()),
+                    group: inheritedGroup,
                     visitDate: new Date().toISOString(),
                     departureDate: '',
                     nights: null,
@@ -3839,7 +4010,7 @@
                         '<div class="grid grid-cols-2 gap-2">' +
                         '<div class="bg-white rounded-xl px-2.5 py-1.5 border border-gray-200/70">' +
                         '<label class="block text-[9.5px] font-semibold uppercase text-gray-400">Grupo</label>' +
-                        '<input type="text" list="groupsDatalist" data-visit-idx="' + idx + '" data-visit-field="group" value="' + escapeHtml(v.group || '') + '" placeholder="Ej. 2026" class="w-full text-[13px] text-gray-900 bg-transparent outline-none" />' +
+                        '<input type="text" list="groupsDatalist" data-visit-idx="' + idx + '" data-visit-field="group" value="' + escapeHtml(v.group || '') + '" placeholder="Comarca / Provincia" class="w-full text-[13px] text-gray-900 bg-transparent outline-none" />' +
                         '</div>' +
                         '<div class="bg-white rounded-xl px-2.5 py-1.5 border border-gray-200/70">' +
                         '<label class="block text-[9.5px] font-semibold uppercase text-gray-400">🌙 Nº noches</label>' +
@@ -3947,7 +4118,15 @@
                 if ($('formTitle')) $('formTitle').textContent = 'Nuevo lugar · ' + getVehicleIcon(selectedFormVehicle);
                 if ($('formVehicleSection')) $('formVehicleSection').classList.add('hidden');
 
-                if ($('placeGroupInput')) $('placeGroupInput').value = String(new Date().getFullYear());
+                var center = map ? map.getCenter() : getInitialCenter();
+                var lat = activeLocation ? activeLocation.lat : center.lat;
+                var lng = activeLocation ? activeLocation.lng : center.lng;
+                var addr = activeLocation ? activeLocation.address : '';
+                var initGroup = (activeLocation && activeLocation.group) ? String(activeLocation.group).trim() : '';
+                var initAcc = (activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null;
+                var initAlt = (activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null;
+
+                if ($('placeGroupInput')) $('placeGroupInput').value = initGroup;
                 if ($('placeNameInput')) $('placeNameInput').value = '';
                 var nowLocal = isoToDatetimeLocal(Date.now());
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = nowLocal;
@@ -3967,30 +4146,23 @@
                 currentFormPhotos = [];
                 currentFormVisits = [normalizeVisitItem({
                     id: createVisitId(),
-                    group: String(new Date().getFullYear()),
+                    group: initGroup,
                     visitDate: datetimeLocalToIso(nowLocal) || new Date().toISOString(),
                     departureDate: '',
                     nights: null,
                     price: null,
                     priceElectricity: null,
                     notes: ''
-                }, '')];
+                }, initGroup)];
                 updateFormVehicleUI();
                 renderCategorySelector();
                 updateFormServicesUI();
                 renderFormPhotosPreview();
                 renderFormVisitsHistory();
 
-                formGeoFailed = { address: false, elevation: false, temperature: false };
+                formGeoFailed = { address: false, group: false, elevation: false, temperature: false };
                 formCoordsTouched = false;
                 updateOfflineUI();
-
-                var center = map ? map.getCenter() : getInitialCenter();
-                var lat = activeLocation ? activeLocation.lat : center.lat;
-                var lng = activeLocation ? activeLocation.lng : center.lng;
-                var addr = activeLocation ? activeLocation.address : '';
-                var initAcc = (activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null;
-                var initAlt = (activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null;
 
                 if ($('placeLatInput')) $('placeLatInput').value = Number(lat).toFixed(6);
                 if ($('placeLngInput')) $('placeLngInput').value = Number(lng).toFixed(6);
@@ -4001,10 +4173,12 @@
                 openOverlay('formModal');
                 initOrUpdateFormMap(lat, lng);
                 var needsAddr = !addr || addr === formatCoords(lat, lng);
+                var needsGroup = !initGroup;
                 var needsElev = initAlt === null;
-                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateElevation: needsElev, updateTemperature: true });
-                if (needsAddr && geoRes && geoRes[0] && $('editPlaceId') && !$('editPlaceId').value) {
-                    activeLocation.address = geoRes[0];
+                var geoRes = await refreshFormGeoDetails(lat, lng, { updateAddress: needsAddr, updateGroup: needsGroup, updateElevation: needsElev, updateTemperature: true });
+                if ($('editPlaceId') && !$('editPlaceId').value && geoRes) {
+                    if (needsAddr && geoRes[0]) activeLocation.address = geoRes[0];
+                    if (needsGroup && geoRes[3]) activeLocation.group = geoRes[3];
                 }
             }
 
@@ -4042,11 +4216,12 @@
                 updateFormServicesUI();
                 renderFormPhotosPreview();
                 renderFormVisitsHistory();
-                formGeoFailed = { address: false, elevation: false, temperature: false };
+                formGeoFailed = { address: false, group: false, elevation: false, temperature: false };
                 formCoordsTouched = false;
                 updateOfflineUI();
                 formMapLookupSeq++;
                 if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
+                if ($('groupLoadingTag')) $('groupLoadingTag').classList.add('hidden');
                 if ($('elevationLoadingTag')) $('elevationLoadingTag').classList.add('hidden');
                 if ($('tempLoadingTag')) $('tempLoadingTag').classList.add('hidden');
                 openOverlay('formModal');
@@ -4117,8 +4292,10 @@
                 var addrIsCoords = !finalAddr || finalAddr === formatCoords(lat, lng);
                 var prevPending = (existing && existing.pendingEnrichment) ? existing.pendingEnrichment : {};
 
+                var groupIsMissing = isAutoReplaceableGroup(finalGroup);
                 var pendingObj = normalizePendingEnrichment({
                     address: addrIsCoords && (isOfflineNow || formGeoFailed.address || (isNewRecord && addrIsCoords) || Boolean(prevPending.address)),
+                    group: groupIsMissing && (isOfflineNow || formGeoFailed.group || (isNewRecord && groupIsMissing) || Boolean(prevPending.group)),
                     elevation: (finalElev === null) && (isOfflineNow || formGeoFailed.elevation || (isNewRecord && isOfflineNow) || (formCoordsTouched && isOfflineNow) || Boolean(prevPending.elevation)),
                     temperature: (tempVal === null) && ((isNewRecord && (isOfflineNow || formGeoFailed.temperature)) || Boolean(prevPending.temperature))
                 });
@@ -5022,6 +5199,180 @@
                 on('menuSyncPendingBtn', 'click', function () { closeHeaderMenu(); syncPendingPlaces(true); });
                 on('pendingSyncBtn', 'click', function () { syncPendingPlaces(true); });
 
+                function getAutoGroupCandidates() {
+                    var base = autoGroupScope === 'all' ? allPlaces.slice() : getPlacesForVehicle(activeVehicle);
+                    if (autoGroupMode === 'empty_or_year') {
+                        return base.filter(function (p) { return isAutoReplaceableGroup(p.group); });
+                    }
+                    return base;
+                }
+
+                function updateAutoGroupModalUI() {
+                    var activeList = getPlacesForVehicle(activeVehicle);
+                    if ($('agScopeActiveTitle')) $('agScopeActiveTitle').textContent = getVehicleIcon(activeVehicle) + ' ' + getVehicleLabel(activeVehicle);
+                    if ($('agScopeActiveCount')) $('agScopeActiveCount').textContent = activeList.length + (activeList.length === 1 ? ' lugar' : ' lugares');
+                    if ($('agScopeAllCount')) $('agScopeAllCount').textContent = allPlaces.length + (allPlaces.length === 1 ? ' lugar' : ' lugares');
+
+                    document.querySelectorAll('.ag-scope-btn').forEach(function (b) {
+                        var act = b.dataset.agScope === autoGroupScope;
+                        b.classList.toggle('border-[#007AFF]', act); b.classList.toggle('bg-[#007AFF]/10', act); b.classList.toggle('text-[#007AFF]', act);
+                        b.classList.toggle('border-transparent', !act); b.classList.toggle('bg-gray-100', !act); b.classList.toggle('text-gray-700', !act);
+                    });
+                    document.querySelectorAll('.ag-mode-btn').forEach(function (b) {
+                        var act = b.dataset.agMode === autoGroupMode;
+                        b.classList.toggle('border-[#007AFF]', act); b.classList.toggle('bg-[#007AFF]/10', act); b.classList.toggle('text-[#007AFF]', act);
+                        b.classList.toggle('border-transparent', !act); b.classList.toggle('bg-gray-100', !act); b.classList.toggle('text-gray-700', !act);
+                    });
+
+                    var targets = getAutoGroupCandidates();
+                    if ($('startAutoGroupBtn') && !isRunningAutoGroup) {
+                        $('startAutoGroupBtn').textContent = targets.length
+                            ? ('Actualizar ' + targets.length + (targets.length === 1 ? ' lugar' : ' lugares'))
+                            : 'Sin lugares pendientes';
+                        $('startAutoGroupBtn').disabled = targets.length === 0;
+                        $('startAutoGroupBtn').classList.toggle('opacity-50', targets.length === 0);
+                    }
+                }
+
+                function openAutoGroupModal() {
+                    closeHeaderMenu();
+                    if ($('autoGroupStatusBox')) $('autoGroupStatusBox').classList.add('hidden');
+                    if (!isRunningAutoGroup && $('autoGroupProgressWrap')) $('autoGroupProgressWrap').classList.add('hidden');
+                    updateAutoGroupModalUI();
+                    openOverlay('autoGroupModal');
+                }
+
+                function showAutoGroupStatus(msg, type) {
+                    var box = $('autoGroupStatusBox');
+                    if (!box) return;
+                    box.textContent = msg;
+                    box.className = 'rounded-2xl p-3.5 text-[12.5px] leading-snug font-medium whitespace-pre-line ' + (
+                        type === 'success' ? 'bg-green-50 text-green-800' :
+                        type === 'warning' ? 'bg-amber-50 text-amber-800' :
+                        type === 'error' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-800'
+                    );
+                }
+
+                async function runBatchAutoGroup() {
+                    if (isRunningAutoGroup) return;
+                    if (navigator.onLine === false) {
+                        showAutoGroupStatus('Sin conexión a internet. Conéctate a Wi-Fi o datos móviles para consultar las comarcas y provincias.', 'error');
+                        return;
+                    }
+                    var targets = getAutoGroupCandidates();
+                    if (!targets.length) {
+                        showAutoGroupStatus('No hay lugares que actualizar con los criterios seleccionados.', 'warning');
+                        return;
+                    }
+
+                    isRunningAutoGroup = true;
+                    cancelAutoGroupRequested = false;
+                    if ($('startAutoGroupBtn')) $('startAutoGroupBtn').classList.add('hidden');
+                    if ($('stopAutoGroupBtn')) $('stopAutoGroupBtn').classList.remove('hidden');
+                    if ($('autoGroupProgressWrap')) $('autoGroupProgressWrap').classList.remove('hidden');
+                    showAutoGroupStatus('Consultando OpenStreetMap (aprox. 1 lugar/seg para respetar el servidor)...', 'info');
+
+                    var updatedCount = 0;
+                    var failedCount = 0;
+                    var zoneCache = new Map();
+                    var total = targets.length;
+                    var madeNetworkCall = false;
+
+                    for (var i = 0; i < total; i++) {
+                        if (cancelAutoGroupRequested || navigator.onLine === false) break;
+                        var p = targets[i];
+                        var lat = Number(p.lat), lng = Number(p.lng);
+                        var pct = Math.round(((i + 1) / total) * 100);
+                        if ($('autoGroupProgressPct')) $('autoGroupProgressPct').textContent = pct + '%';
+                        if ($('autoGroupProgressBar')) $('autoGroupProgressBar').style.width = pct + '%';
+                        if ($('autoGroupProgressLabel')) $('autoGroupProgressLabel').textContent = (i + 1) + ' / ' + total + ' · ' + (p.name || 'Lugar');
+
+                        if (isNaN(lat) || isNaN(lng)) { failedCount++; continue; }
+
+                        /* Reutilizar resultado si ya consultamos un punto muy cercano (~200 m) */
+                        var cacheKey = (Math.round(lat * 500) / 500).toFixed(3) + ',' + (Math.round(lng * 500) / 500).toFixed(3);
+                        var resolvedGroup = null;
+                        if (zoneCache.has(cacheKey)) {
+                            resolvedGroup = zoneCache.get(cacheKey);
+                        } else {
+                            if (madeNetworkCall) await sleepMs(1080);
+                            if (cancelAutoGroupRequested || navigator.onLine === false) break;
+                            madeNetworkCall = true;
+                            var det = await reverseGeocodeDetails(lat, lng);
+                            resolvedGroup = det && det.group ? det.group : null;
+                            if (resolvedGroup) zoneCache.set(cacheKey, resolvedGroup);
+                        }
+
+                        if (resolvedGroup) {
+                            var fresh = allPlaces.find(function (x) { return x.id === p.id; }) || p;
+                            var prevGroup = fresh.group || '';
+                            var updatedVisits = Array.isArray(fresh.visits) && fresh.visits.length
+                                ? fresh.visits.map(function (v) {
+                                    if (!v) return v;
+                                    if (isAutoReplaceableGroup(v.group) || v.group === prevGroup) {
+                                        return Object.assign({}, v, { group: resolvedGroup });
+                                    }
+                                    return v;
+                                })
+                                : fresh.visits;
+                            var nextPending = fresh.pendingEnrichment ? normalizePendingEnrichment(Object.assign({}, fresh.pendingEnrichment, { group: false })) : null;
+                            await storagePutPlace(Object.assign({}, fresh, {
+                                group: resolvedGroup,
+                                visits: updatedVisits,
+                                pendingEnrichment: nextPending
+                            }));
+                            updatedCount++;
+                            if ($('autoGroupProgressLabel')) $('autoGroupProgressLabel').textContent = (i + 1) + ' / ' + total + ' · ' + resolvedGroup;
+                        } else {
+                            failedCount++;
+                        }
+                    }
+
+                    var stopped = cancelAutoGroupRequested;
+                    isRunningAutoGroup = false;
+                    cancelAutoGroupRequested = false;
+                    if ($('startAutoGroupBtn')) $('startAutoGroupBtn').classList.remove('hidden');
+                    if ($('stopAutoGroupBtn')) $('stopAutoGroupBtn').classList.add('hidden');
+
+                    updateVehicleUI();
+                    updateOfflineUI();
+                    renderSavedMarkers();
+                    renderExcelTable();
+                    updateAutoGroupModalUI();
+
+                    var msg = (stopped ? 'Proceso detenido. ' : '✅ Completado. ') +
+                        updatedCount + (updatedCount === 1 ? ' lugar actualizado' : ' lugares actualizados') +
+                        (failedCount ? (' · ' + failedCount + ' sin resultado') : '') + '.';
+                    showAutoGroupStatus(msg, stopped || failedCount ? 'warning' : 'success');
+                    showToast(msg, 3000);
+                }
+
+                on('menuAutoGroupBtn', 'click', openAutoGroupModal);
+                on('autoGroupBackdrop', 'click', function () { if (!isRunningAutoGroup) closeOverlay('autoGroupModal'); });
+                on('closeAutoGroupBtn', 'click', function () {
+                    if (isRunningAutoGroup) cancelAutoGroupRequested = true;
+                    closeOverlay('autoGroupModal');
+                });
+                document.querySelectorAll('.ag-scope-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        if (isRunningAutoGroup) return;
+                        autoGroupScope = btn.dataset.agScope;
+                        updateAutoGroupModalUI();
+                    });
+                });
+                document.querySelectorAll('.ag-mode-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        if (isRunningAutoGroup) return;
+                        autoGroupMode = btn.dataset.agMode;
+                        updateAutoGroupModalUI();
+                    });
+                });
+                on('startAutoGroupBtn', 'click', runBatchAutoGroup);
+                on('stopAutoGroupBtn', 'click', function () {
+                    cancelAutoGroupRequested = true;
+                    showAutoGroupStatus('Deteniendo tras la consulta actual...', 'warning');
+                });
+
                 function openDeleteRecordsModal() {
                     closeHeaderMenu();
                     var acCount = getPlacesForVehicle('autocaravana').length;
@@ -5175,16 +5526,18 @@
                     if (navigator.onLine === false) {
                         if (fromGps && $('placeAddressInput')) $('placeAddressInput').value = formatCoords(lat, lng);
                         formGeoFailed.address = true;
+                        formGeoFailed.group = true;
                         if (needElev !== false) formGeoFailed.elevation = true;
                         if (isNewPlace) formGeoFailed.temperature = true;
                         if ($('addressLoadingTag')) $('addressLoadingTag').classList.add('hidden');
                         showToast(fromGps ? '📍 Coordenadas GPS cargadas (sin cobertura)' : 'Sin cobertura: se completará al recuperar señal', 2400);
                         return;
                     }
-                    var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: needElev !== false, updateTemperature: isNewPlace });
+                    var res = await refreshFormGeoDetails(lat, lng, { updateAddress: true, updateGroup: true, updateElevation: needElev !== false, updateTemperature: isNewPlace });
                     var addr = res && res[0];
-                    if (addr) {
-                        showToast(fromGps ? 'Ubicación GPS y dirección detectadas' : 'Dirección y altitud detectadas');
+                    var grp = res && res[3];
+                    if (addr || grp) {
+                        showToast(fromGps ? ('Ubicación detectada' + (grp ? ' · ' + grp : '')) : ('Zona y dirección detectadas' + (grp ? ' · ' + grp : '')));
                     } else {
                         if (fromGps && $('placeAddressInput')) $('placeAddressInput').value = formatCoords(lat, lng);
                         showToast(fromGps ? 'Coordenadas GPS cargadas' : 'No se encontró dirección');
@@ -5239,9 +5592,27 @@
                         if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
                         moveFormMapTo(lat, lng);
                         var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
-                        refreshFormGeoDetails(lat, lng, { updateAddress: true, updateElevation: true, updateTemperature: isNewPlace });
+                        refreshFormGeoDetails(lat, lng, { updateAddress: true, updateGroup: true, updateElevation: true, updateTemperature: isNewPlace });
                     }
                 }
+
+                on('refreshGroupBtn', 'click', async function () {
+                    var lat = parseFloat($('placeLatInput') ? $('placeLatInput').value : '');
+                    var lng = parseFloat($('placeLngInput') ? $('placeLngInput').value : '');
+                    if (isNaN(lat) || isNaN(lng)) return showToast('Introduce coordenadas válidas');
+                    if (navigator.onLine === false) return showToast('Sin cobertura: se detectará al volver la señal');
+                    if ($('groupLoadingTag')) $('groupLoadingTag').classList.remove('hidden');
+                    var det = await reverseGeocodeDetails(lat, lng);
+                    if ($('groupLoadingTag')) $('groupLoadingTag').classList.add('hidden');
+                    if (det && det.group) {
+                        if ($('placeGroupInput')) $('placeGroupInput').value = det.group;
+                        formGeoFailed.group = false;
+                        syncPrimaryVisitFromTopFields();
+                        showToast('🗺️ Grupo detectado: ' + det.group, 2000);
+                    } else {
+                        showToast('No se pudo detectar la comarca o provincia');
+                    }
+                });
 
                 on('refreshTempBtn', 'click', async function () {
                     var lat = parseFloat($('placeLatInput') ? $('placeLatInput').value : '');
