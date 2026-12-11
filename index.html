@@ -295,7 +295,7 @@
         #headerDropdownMenu {
             position: fixed;
             top: calc(var(--safe-top) + 52px);
-            right: 12px;
+            right: max(12px, calc(50% - 17rem));
             z-index: 1160;
             width: 248px;
             border-radius: 18px;
@@ -835,6 +835,193 @@
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* ==================== ADAPTACIÓN ESCRITORIO / PC (SIN ALTERAR MÓVIL) ==================== */
+        .desktop-zoom-controls,
+        .form-minimap-zoom-controls {
+            display: none;
+        }
+
+        @keyframes modalFadeScale {
+            from { transform: scale(0.96) translateY(8px); opacity: 0; }
+            to   { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        @media (min-width: 768px) {
+            .desktop-zoom-controls {
+                display: flex;
+                flex-direction: column;
+                border-radius: 999px;
+                overflow: hidden;
+            }
+            .desktop-zoom-btn {
+                width: 44px;
+                height: 40px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 20px;
+                font-weight: 700;
+                line-height: 1;
+                color: #1F2937;
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                transition: background-color 0.14s ease, color 0.14s ease;
+            }
+            .desktop-zoom-btn:hover {
+                background: rgba(0, 122, 255, 0.10);
+                color: #007AFF;
+            }
+            .desktop-zoom-btn:active {
+                background: rgba(0, 122, 255, 0.18);
+            }
+            .desktop-zoom-divider {
+                height: 1px;
+                width: 24px;
+                margin: 0 auto;
+                background: rgba(15, 23, 42, 0.12);
+            }
+
+            .form-minimap-zoom-controls {
+                display: flex;
+                flex-direction: column;
+                position: absolute;
+                bottom: 10px;
+                right: 10px;
+                z-index: 510;
+                border-radius: 12px;
+                overflow: hidden;
+                background: rgba(255, 255, 255, 0.95);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+            }
+            .form-minimap-zoom-btn {
+                width: 30px;
+                height: 28px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                font-weight: 700;
+                line-height: 1;
+                color: #1F2937;
+                background: transparent;
+                border: none;
+                cursor: pointer;
+            }
+            .form-minimap-zoom-btn:hover {
+                background: rgba(0, 122, 255, 0.10);
+                color: #007AFF;
+            }
+            .form-minimap-zoom-btn + .form-minimap-zoom-btn {
+                border-top: 1px solid rgba(0, 0, 0, 0.10);
+            }
+
+            /* Modales centrados y más amplios en monitor de PC */
+            .modal-overlay {
+                align-items: center;
+                padding: 24px;
+            }
+            .modal-overlay .sheet-backdrop {
+                background: rgba(15, 23, 42, 0.48);
+                backdrop-filter: blur(2px);
+                -webkit-backdrop-filter: blur(2px);
+            }
+            .modal-overlay .sheet-panel {
+                max-width: 38rem;
+                max-height: 86dvh;
+                border-radius: 22px;
+                overflow: hidden;
+                box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
+                animation: modalFadeScale 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            #formModal .sheet-panel {
+                max-width: 42rem;
+                max-height: 90dvh;
+            }
+            #formModal .form-minimap-wrap {
+                height: 240px;
+            }
+            .sheet-drag-handle {
+                display: none !important;
+            }
+            #detailContent {
+                padding-top: 18px;
+            }
+            .modal-overlay .sheet-panel > div.border-b {
+                padding-top: 14px;
+                padding-bottom: 12px;
+            }
+            .safe-sheet-bottom {
+                padding-bottom: 20px;
+            }
+
+            #mapBottomControls {
+                left: 20px;
+                right: 20px;
+                bottom: 24px;
+            }
+            #listPillWrapper {
+                max-width: 520px;
+            }
+            #lightboxPrevBtn {
+                left: 20px;
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+            }
+            #lightboxNextBtn {
+                right: 20px;
+                width: 44px;
+                height: 44px;
+                font-size: 24px;
+            }
+        }
+
+        /* Selección de texto cómoda con ratón y barras de desplazamiento limpias en PC */
+        @media (hover: hover) and (pointer: fine) {
+            #detailContent,
+            #detailContent p,
+            #detailContent h3,
+            #detailContent span,
+            #excelPlacesTable td,
+            #importStatusBox,
+            #autoGroupStatusBox,
+            #formOfflineNotice,
+            #placeForm input,
+            #placeForm textarea {
+                user-select: text;
+                -webkit-user-select: text;
+            }
+            #detailContent button,
+            #detailContent a,
+            #excelPlacesTable td button,
+            #map,
+            #formMiniMap {
+                user-select: none;
+                -webkit-user-select: none;
+            }
+            .excel-scroll-wrap::-webkit-scrollbar,
+            .sheet-panel .overflow-y-auto::-webkit-scrollbar {
+                width: 9px;
+                height: 9px;
+            }
+            .excel-scroll-wrap::-webkit-scrollbar-track,
+            .sheet-panel .overflow-y-auto::-webkit-scrollbar-track {
+                background: #F1F5F9;
+            }
+            .excel-scroll-wrap::-webkit-scrollbar-thumb,
+            .sheet-panel .overflow-y-auto::-webkit-scrollbar-thumb {
+                background: #CBD5E1;
+                border-radius: 999px;
+                border: 2px solid #F1F5F9;
+            }
+            .excel-scroll-wrap::-webkit-scrollbar-thumb:hover,
+            .sheet-panel .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+                background: #94A3B8;
+            }
+        }
     </style>
 </head>
 <body class="select-none">
@@ -984,7 +1171,13 @@
                     </button>
                 </div>
 
-                <button id="toggleLayerMenuBtn" type="button" aria-label="Cambiar tipo de mapa" class="ios-glass pointer-events-auto w-11 h-11 rounded-full text-gray-800 flex items-center justify-center active:scale-90 transition-transform">
+                <div class="desktop-zoom-controls ios-glass pointer-events-auto" role="group" aria-label="Control de zoom del mapa">
+                    <button id="mapZoomInBtn" type="button" aria-label="Acercar mapa" title="Acercar (+)" class="desktop-zoom-btn">+</button>
+                    <div class="desktop-zoom-divider"></div>
+                    <button id="mapZoomOutBtn" type="button" aria-label="Alejar mapa" title="Alejar (−)" class="desktop-zoom-btn">−</button>
+                </div>
+
+                                <button id="toggleLayerMenuBtn" type="button" aria-label="Cambiar tipo de mapa" class="ios-glass pointer-events-auto w-11 h-11 rounded-full text-gray-800 flex items-center justify-center active:scale-90 transition-transform">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9 4.5 9-4.5" />
@@ -1091,7 +1284,7 @@
     <div id="detailModal" class="modal-overlay z-[1400]">
         <div id="detailBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[88dvh]">
-            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div id="detailContent" class="p-4 pt-2 space-y-3.5 overflow-y-auto safe-sheet-bottom"></div>
         </div>
     </div>
@@ -1100,7 +1293,7 @@
     <div id="formModal" class="modal-overlay z-[1500]">
         <div id="formBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[92dvh]">
-            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-4 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <button type="button" id="cancelFormBtn" class="text-[15.5px] text-[#007AFF] font-medium px-2 py-1 active:opacity-60">Cancelar</button>
                 <h2 id="formTitle" class="text-[17px] font-bold text-gray-900">Nuevo lugar</h2>
@@ -1137,6 +1330,10 @@
                         </button>
                         <div id="formMapCoordsPill" class="absolute bottom-2.5 left-2.5 z-[510] pointer-events-none px-2.5 py-1 rounded-full bg-white/92 text-gray-900 text-[10.5px] font-mono font-bold shadow-sm border border-black/10">
                             0.000000, 0.000000
+                        </div>
+                        <div class="form-minimap-zoom-controls" role="group" aria-label="Zoom del mini mapa">
+                            <button id="formMapZoomInBtn" type="button" aria-label="Acercar mini mapa" title="Acercar" class="form-minimap-zoom-btn">+</button>
+                            <button id="formMapZoomOutBtn" type="button" aria-label="Alejar mini mapa" title="Alejar" class="form-minimap-zoom-btn">−</button>
                         </div>
                     </div>
 
@@ -1352,7 +1549,7 @@
     <div id="ioModal" class="modal-overlay z-[1600]">
         <div id="ioBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[90dvh]">
-            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <h2 class="text-[18px] font-bold text-gray-900">Importar / Exportar</h2>
                 <button type="button" id="closeIoModalBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
@@ -1517,7 +1714,7 @@
     <div id="deleteRecordsModal" class="modal-overlay z-[1650]">
         <div id="deleteRecordsBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[85dvh]">
-            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <h2 class="text-[18px] font-bold text-gray-900">Borrar registros</h2>
                 <button type="button" id="closeDeleteRecordsBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
@@ -1565,7 +1762,7 @@
     <div id="autoGroupModal" class="modal-overlay z-[1660]">
         <div id="autoGroupBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[88dvh]">
-            <div class="pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <h2 class="text-[17.5px] font-bold text-gray-900">Actualizar grupos por zona</h2>
                 <button type="button" id="closeAutoGroupBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
@@ -6324,6 +6521,96 @@
                     if (Math.abs(dx) > 45 && lightboxPhotos.length > 1) {
                         lightboxIndex = dx < 0 ? (lightboxIndex + 1) % lightboxPhotos.length : (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
                         updateLightboxView();
+                    }
+                });
+
+                on('mapZoomInBtn', 'click', function () { if (map) map.zoomIn(); });
+                on('mapZoomOutBtn', 'click', function () { if (map) map.zoomOut(); });
+                on('formMapZoomInBtn', 'click', function () { if (formMap) formMap.zoomIn(); });
+                on('formMapZoomOutBtn', 'click', function () { if (formMap) formMap.zoomOut(); });
+
+                /* Atajos de teclado para escritorio / PC */
+                document.addEventListener('keydown', function (e) {
+                    var key = e.key;
+                    var tag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toLowerCase() : '';
+                    var isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable);
+
+                    /* Ctrl+S / Cmd+S guarda el formulario si está abierto */
+                    if ((e.ctrlKey || e.metaKey) && key && key.toLowerCase() === 's') {
+                        if ($('formModal') && $('formModal').classList.contains('open')) {
+                            e.preventDefault();
+                            var pf = $('placeForm');
+                            if (pf && pf.requestSubmit) pf.requestSubmit();
+                            else if (pf) pf.dispatchEvent(new Event('submit', { cancelable: true }));
+                        }
+                        return;
+                    }
+
+                    /* Ctrl+K / Cmd+K enfoca el buscador (o filtro de nombre en Lista) */
+                    if ((e.ctrlKey || e.metaKey) && key && key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        if (activeViewMode === 'list' && $('fltName')) {
+                            $('fltName').focus();
+                            $('fltName').select();
+                        } else if ($('searchInput')) {
+                            $('searchInput').focus();
+                            $('searchInput').select();
+                        }
+                        return;
+                    }
+
+                    /* Escape: cerrar la capa superior abierta */
+                    if (key === 'Escape') {
+                        if ($('lightbox') && $('lightbox').classList.contains('open')) { closeLightbox(); return; }
+                        if ($('confirmModal') && $('confirmModal').classList.contains('open')) { closeConfirm(); return; }
+                        if ($('headerDropdownMenu') && $('headerDropdownMenu').classList.contains('open')) { closeHeaderMenu(); return; }
+                        if ($('layerMenu') && !$('layerMenu').classList.contains('hidden')) { $('layerMenu').classList.add('hidden'); return; }
+                        if ($('searchResults') && !$('searchResults').classList.contains('hidden')) { $('searchResults').classList.add('hidden'); return; }
+                        if ($('autoGroupModal') && $('autoGroupModal').classList.contains('open')) {
+                            if (isRunningAutoGroup) cancelAutoGroupRequested = true;
+                            closeOverlay('autoGroupModal');
+                            return;
+                        }
+                        if ($('deleteRecordsModal') && $('deleteRecordsModal').classList.contains('open')) { closeOverlay('deleteRecordsModal'); return; }
+                        if ($('ioModal') && $('ioModal').classList.contains('open')) { closeOverlay('ioModal'); return; }
+                        if ($('formModal') && $('formModal').classList.contains('open')) { closeOverlay('formModal'); return; }
+                        if ($('detailModal') && $('detailModal').classList.contains('open')) { openDetailPlaceId = null; closeOverlay('detailModal'); return; }
+                        return;
+                    }
+
+                    /* Flechas izquierda / derecha en el visor de fotos */
+                    if ($('lightbox') && $('lightbox').classList.contains('open')) {
+                        if (key === 'ArrowLeft' && lightboxPhotos.length > 1) {
+                            e.preventDefault();
+                            lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
+                            updateLightboxView();
+                        } else if (key === 'ArrowRight' && lightboxPhotos.length > 1) {
+                            e.preventDefault();
+                            lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
+                            updateLightboxView();
+                        }
+                        return;
+                    }
+
+                    if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+                    var anyModalOpen = ['detailModal', 'formModal', 'ioModal', 'deleteRecordsModal', 'autoGroupModal', 'confirmModal'].some(function (id) {
+                        return $(id) && $(id).classList.contains('open');
+                    });
+                    if (anyModalOpen) return;
+
+                    /* "/" enfoca buscador / filtro rápido */
+                    if (key === '/') {
+                        e.preventDefault();
+                        if (activeViewMode === 'list' && $('fltName')) $('fltName').focus();
+                        else if ($('searchInput')) $('searchInput').focus();
+                        return;
+                    }
+
+                    /* "+" / "=" y "-" controlan el zoom en la vista Mapa */
+                    if (activeViewMode === 'map' && map) {
+                        if (key === '+' || key === '=') { e.preventDefault(); map.zoomIn(); }
+                        else if (key === '-' || key === '_') { e.preventDefault(); map.zoomOut(); }
                     }
                 });
 
