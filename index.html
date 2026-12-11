@@ -441,6 +441,10 @@
             padding-left: 5px;
             padding-right: 5px;
         }
+        .excel-table td.col-name-full {
+            max-width: none;
+            white-space: nowrap;
+        }
         .excel-filter-input:focus,
         .excel-filter-select:focus { border-color: #007AFF; }
         .excel-filter-active {
@@ -593,18 +597,24 @@
         }
 
         .saved-pin {
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            border: 2px solid #FFFFFF;
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 13px;
-            box-shadow: 0 3px 9px rgba(0, 0, 0, 0.28);
+            font-size: 22px;
+            line-height: 1;
             position: relative;
         }
-        .saved-pin::after, .saved-pin-area-ac::after {
+        .saved-pin > span:first-child {
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.50)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.85));
+            line-height: 1;
+        }
+        .saved-pin-area-ac::after {
             content: '';
             position: absolute;
             bottom: -5px;
@@ -1017,7 +1027,8 @@
                             <th data-sort-col="hasElectricity" class="col-tight text-center" style="width:70px;">⚡ Luz <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="group" style="min-width:104px;">Grupo <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="visitDate" style="min-width:126px;">Fecha <span class="sort-ind text-[10px] text-gray-400"></span></th>
-                            <th data-sort-col="nights" class="col-tight text-center" style="width:60px;max-width:68px;">🌙 Noches <span class="sort-ind text-[10px] text-gray-400"></span></th>
+                            <th data-sort-col="nights" class="text-center" style="min-width:96px;">🌙 Noches <span class="sort-ind text-[10px] text-gray-400"></span></th>
+                            <th data-sort-col="price" class="col-tight text-center" style="min-width:86px;">💶 Tarifa <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="address" style="min-width:170px;">Dirección <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="country" style="min-width:106px;">País <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="notes" style="min-width:165px;">Notas <span class="sort-ind text-[10px] text-gray-400"></span></th>
@@ -1046,7 +1057,15 @@
                             </th>
                             <th><select id="fltGroup" data-flt-key="group" class="excel-filter-select"><option value="all">Todos</option></select></th>
                             <th><input type="text" id="fltDate" data-flt-key="visitDate" size="10" placeholder="2026-08" class="excel-filter-input" /></th>
-                            <th class="col-tight"><input type="text" id="fltNights" data-flt-key="nights" size="3" placeholder="Nº" class="excel-filter-input text-center" style="width:50px;" /></th>
+                            <th><input type="text" id="fltNights" data-flt-key="nights" size="4" placeholder="Nº" class="excel-filter-input text-center" style="min-width:68px;" /></th>
+                            <th class="col-tight">
+                                <select id="fltPrice" data-flt-key="price" class="excel-filter-select" style="min-width:74px;">
+                                    <option value="all">Todas</option>
+                                    <option value="free">Gratis</option>
+                                    <option value="paid">De pago</option>
+                                    <option value="none">Sin dato</option>
+                                </select>
+                            </th>
                             <th><input type="text" id="fltAddress" data-flt-key="address" size="14" placeholder="Filtrar..." class="excel-filter-input" /></th>
                             <th><select id="fltCountry" data-flt-key="country" class="excel-filter-select" style="min-width:92px;"><option value="all">Todos</option></select></th>
                             <th><input type="text" id="fltNotes" data-flt-key="notes" size="14" placeholder="Filtrar..." class="excel-filter-input" /></th>
@@ -1157,6 +1176,7 @@
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Coordenadas, precisión y altitud</span>
                             <div class="flex items-center gap-1.5">
                                 <span id="elevationLoadingTag" class="hidden text-[11px] text-[#007AFF] font-medium">Altitud...</span>
+                                <button type="button" id="pasteFormCoordsBtn" class="bg-[#007AFF]/10 text-[#007AFF] text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">Pegar</button>
                                 <button type="button" id="copyFormCoordsBtn" class="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl active:scale-95">Copiar</button>
                             </div>
                         </div>
@@ -1259,15 +1279,21 @@
                     </div>
                 </div>
 
-                <!-- Precio y Precio con luz (oculto en modo Coche) -->
+                <!-- Tarifas (Gratis, Precio y Precio con luz) -->
                 <div id="formAcPricingSection" class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-2.5">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Tarifas</span>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Tarifas</span>
+                        <div id="formFreeToggleRow" class="inline-flex items-center gap-2 cursor-pointer">
+                            <span id="formFreeLabel" class="text-[12.5px] font-bold text-gray-500">Gratis</span>
+                            <button type="button" id="formFreeToggle" role="switch" aria-checked="false" aria-label="Marcar como gratis" class="ios-switch"></button>
+                        </div>
+                    </div>
+                    <div id="formPricingGrid" class="grid grid-cols-2 gap-2.5">
+                        <div id="formPriceInputWrap" class="bg-gray-100/80 rounded-xl px-3 py-2 transition-opacity">
                             <label for="placePriceInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precio (€)</label>
                             <input id="placePriceInput" type="number" step="0.01" min="0" placeholder="Ej. 10" class="w-full text-[14.5px] font-mono text-gray-800 bg-transparent outline-none" />
                         </div>
-                        <div class="bg-gray-100/80 rounded-xl px-3 py-2">
+                        <div id="formPriceElecWrap" class="bg-gray-100/80 rounded-xl px-3 py-2">
                             <label for="placePriceElecInput" class="block text-[10px] font-semibold uppercase text-gray-400">Precio con luz (€)</label>
                             <input id="placePriceElecInput" type="number" step="0.01" min="0" placeholder="Ej. 14" class="w-full text-[14.5px] font-mono text-gray-800 bg-transparent outline-none" />
                         </div>
@@ -1708,6 +1734,7 @@
                 { id: 'monumento',        label: 'Monumento',          icon: '🏰', color: '#B45309' },
                 { id: 'casa',             label: 'Casa',               icon: '🏠', color: '#007AFF' },
                 { id: 'favorito',    label: 'Favorito',    icon: '⭐', color: '#F59E0B' },
+                { id: 'kdd',         label: 'KDD',         icon: '👥', color: '#EC4899' },
                 { id: 'otros',       label: 'Otros',       icon: '📍', color: '#64748B' }
             ];
 
@@ -1770,6 +1797,7 @@
             var selectedHasGreyWater = false;
             var selectedHasBlackWater = false;
             var selectedHasPotableWater = false;
+            var selectedIsFree = false;
             var activeViewMode = 'map';
             var importMode = 'merge';
 
@@ -1777,7 +1805,7 @@
             var excelSortDir = 'desc';
             var excelFilters = {
                 name: '', visits: 'all', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
-                nights: '', address: '', country: 'all', notes: '', photos: 'all', coords: '',
+                nights: '', price: 'all', address: '', country: 'all', notes: '', photos: 'all', coords: '',
                 elevation: '', temperature: ''
             };
 
@@ -1949,6 +1977,67 @@
             }
 
             function formatCoords(lat, lng) { return Number(lat).toFixed(6) + ', ' + Number(lng).toFixed(6); }
+            function parseCoordinatesText(raw) {
+                if (!raw || typeof raw !== 'string') return null;
+                var txt = raw.trim();
+                if (!txt) return null;
+
+                function validPair(la, lo) {
+                    if (isNaN(la) || isNaN(lo)) return null;
+                    if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
+                    return { lat: la, lng: lo };
+                }
+
+                /* 1. Formato DMS: 42°12'00.4"N 2°11'25.6"E */
+                var dmsRe = /(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’′]\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([NSns])[\s,;\/]+(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’′]\s*(\d{1,2}(?:[.,]\d+)?)?\s*["”″]?\s*([EWOewo])/;
+                var mDms = txt.match(dmsRe);
+                if (mDms) {
+                    var latD = parseFloat(mDms[1]) + parseFloat(mDms[2]) / 60 + (mDms[3] ? parseFloat(mDms[3].replace(',', '.')) / 3600 : 0);
+                    var lngD = parseFloat(mDms[5]) + parseFloat(mDms[6]) / 60 + (mDms[7] ? parseFloat(mDms[7].replace(',', '.')) / 3600 : 0);
+                    if (mDms[4].toUpperCase() === 'S') latD = -latD;
+                    if (mDms[8].toUpperCase() === 'W' || mDms[8].toUpperCase() === 'O') lngD = -lngD;
+                    var resDms = validPair(latD, lngD);
+                    if (resDms) return resDms;
+                }
+
+                /* 2. URLs de Google Maps / Apple Maps (!3d..!4d.., @lat,lng, ll=lat,lng, q=lat,lng, query=lat,lng) */
+                var mBang = txt.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+                if (mBang) {
+                    var rBang = validPair(parseFloat(mBang[1]), parseFloat(mBang[2]));
+                    if (rBang) return rBang;
+                }
+                var mUrl = txt.match(/(?:@|[?&](?:ll|q|query)=)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i);
+                if (mUrl) {
+                    var rUrl = validPair(parseFloat(mUrl[1]), parseFloat(mUrl[2]));
+                    if (rUrl) return rUrl;
+                }
+
+                /* 3. Decimal con hemisferio (ej. 42.2001 N, 2.1904 W) */
+                var mHemi = txt.match(/(\d{1,2}(?:[.,]\d+)?)\s*[°º]?\s*([NSns])[\s,;\/]+(\d{1,3}(?:[.,]\d+)?)\s*[°º]?\s*([EWOewo])/);
+                if (mHemi) {
+                    var hLat = parseFloat(mHemi[1].replace(',', '.'));
+                    var hLng = parseFloat(mHemi[3].replace(',', '.'));
+                    if (mHemi[2].toUpperCase() === 'S') hLat = -hLat;
+                    if (mHemi[4].toUpperCase() === 'W' || mHemi[4].toUpperCase() === 'O') hLng = -hLng;
+                    var rHemi = validPair(hLat, hLng);
+                    if (rHemi) return rHemi;
+                }
+
+                /* 4. Dos decimales con coma decimal europea separados por ; o / o espacio (ej. 42,2001; 2,1904) */
+                var mEu = txt.match(/(-?\d{1,2},\d+)[\s;\/]+(-?\d{1,3},\d+)/);
+                if (mEu) {
+                    var rEu = validPair(parseFloat(mEu[1].replace(',', '.')), parseFloat(mEu[2].replace(',', '.')));
+                    if (rEu) return rEu;
+                }
+
+                /* 5. Par decimal estándar (ej. 42.200123, 2.190456 o 42.200123 -1.234567) */
+                var mDec = txt.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,;\/\s]+\s*(-?\d{1,3}(?:\.\d+)?)/);
+                if (mDec) {
+                    var rDec = validPair(parseFloat(mDec[1]), parseFloat(mDec[2]));
+                    if (rDec) return rDec;
+                }
+                return null;
+            }
             function formatTempEs(val) { var n = Number(val); if (isNaN(n)) return ''; return n.toFixed(1).replace(/\.0$/, '').replace('.', ',') + ' °C'; }
             function formatBytes(b) { return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
             function stripAccents(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -2022,6 +2111,7 @@
                 if (v.indexOf('inter') >= 0) return 'interes';
                 if (v.indexOf('casa') >= 0 || v.indexOf('home') >= 0) return 'casa';
                 if (v.indexOf('fav') >= 0 || v.indexOf('star') >= 0) return 'favorito';
+                if (v.indexOf('kdd') >= 0 || v.indexOf('quedada') >= 0 || v.indexOf('kedada') >= 0) return 'kdd';
                 return 'otros';
             }
 
@@ -2034,6 +2124,7 @@
                 if (c.indexOf('rest.') >= 0 || c.indexOf('restaurante') >= 0) return 'restaurante';
                 if (c.indexOf('teleferico') >= 0 || c.indexOf('estany') >= 0 || c.indexOf('pico') >= 0 || c.indexOf('montana') >= 0) return 'montana';
                 if (c.indexOf('monumento') >= 0 || c.indexOf('castillo') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0 || c.indexOf('romanico') >= 0) return 'monumento';
+                if (/\bkdd\b|\bquedada\b|\bkedada\b/.test(c)) return 'kdd';
                 return 'otros';
             }
 
@@ -2146,13 +2237,15 @@
                 }
                 var priceVal = (v.price !== undefined && v.price !== null && v.price !== '' && !isNaN(Number(v.price))) ? Number(v.price) : null;
                 var priceElecVal = (v.priceElectricity !== undefined && v.priceElectricity !== null && v.priceElectricity !== '' && !isNaN(Number(v.priceElectricity))) ? Number(v.priceElectricity) : null;
+                var isFreeVal = Boolean(v.isFree) || (priceVal !== null && priceVal === 0);
                 return {
                     id: sanitizeId(v.id || createVisitId()),
                     group: (v.group !== undefined && v.group !== null) ? String(v.group).trim() : String(fallbackGroup || '').trim(),
                     visitDate: vDate,
                     departureDate: dDate,
                     nights: nightsVal,
-                    price: (priceVal !== null && priceVal >= 0) ? priceVal : null,
+                    isFree: isFreeVal,
+                    price: isFreeVal ? 0 : ((priceVal !== null && priceVal >= 0) ? priceVal : null),
                     priceElectricity: (priceElecVal !== null && priceElecVal >= 0) ? priceElecVal : null,
                     notes: v.notes ? String(v.notes) : ''
                 };
@@ -2177,6 +2270,7 @@
                     visitDate: place.visitDate || '',
                     departureDate: place.departureDate || '',
                     nights: place.nights,
+                    isFree: Boolean(place.isFree),
                     price: place.price,
                     priceElectricity: place.priceElectricity,
                     notes: ''
@@ -2211,6 +2305,29 @@
                     return Math.max(0, Math.round(Number(place.nights)));
                 }
                 return calculateNightsBetween(place.visitDate, place.departureDate);
+            }
+
+            function isPlaceFree(place) {
+                if (!place) return false;
+                if (place.isFree) return true;
+                if (place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price)) && Number(place.price) === 0) return true;
+                return false;
+            }
+
+            function hasPlacePriceData(place) {
+                if (!place) return false;
+                if (isPlaceFree(place)) return true;
+                var hasP = place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price));
+                var hasPE = place.priceElectricity !== null && place.priceElectricity !== undefined && place.priceElectricity !== '' && !isNaN(Number(place.priceElectricity));
+                return hasP || hasPE;
+            }
+
+            function getPlaceSortPrice(place) {
+                if (!place) return 999999;
+                if (isPlaceFree(place)) return 0;
+                if (place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price))) return Number(place.price);
+                if (place.priceElectricity !== null && place.priceElectricity !== undefined && place.priceElectricity !== '' && !isNaN(Number(place.priceElectricity))) return Number(place.priceElectricity);
+                return 999999;
             }
 
             function normalizeCountryCode(raw) {
@@ -2467,6 +2584,7 @@
                             group: m.group || iv.group || '',
                             departureDate: m.departureDate || iv.departureDate || '',
                             nights: (m.nights !== null && m.nights !== undefined) ? m.nights : iv.nights,
+                            isFree: Boolean(m.isFree || iv.isFree),
                             price: (m.price !== null && m.price !== undefined) ? m.price : iv.price,
                             priceElectricity: (m.priceElectricity !== null && m.priceElectricity !== undefined) ? m.priceElectricity : iv.priceElectricity,
                             notes: m.notes ? (iv.notes && m.notes.indexOf(iv.notes) < 0 ? (m.notes + '\n' + iv.notes) : m.notes) : (iv.notes || '')
@@ -2508,6 +2626,7 @@
                     hasGreyWater: Boolean(item.hasGreyWater),
                     hasBlackWater: Boolean(item.hasBlackWater),
                     hasPotableWater: Boolean(item.hasPotableWater),
+                    isFree: Boolean(item.isFree) || (item.price !== undefined && item.price !== null && item.price !== '' && !isNaN(Number(item.price)) && Number(item.price) === 0),
                     price: (item.price !== undefined && item.price !== null && item.price !== '' && !isNaN(Number(item.price))) ? Number(item.price) : null,
                     priceElectricity: (item.priceElectricity !== undefined && item.priceElectricity !== null && item.priceElectricity !== '' && !isNaN(Number(item.priceElectricity))) ? Number(item.priceElectricity) : null,
                     notes: item.notes ? String(item.notes) : '',
@@ -3395,9 +3514,9 @@
                     })
                     : L.divIcon({
                         className: 'custom-saved-pin-wrapper',
-                        html: '<div class="saved-pin" style="background-color:' + cat.color + ';"><span>' + cat.icon + '</span>' + visitsBadgeHtml + '</div>',
-                        iconSize: [26, 32],
-                        iconAnchor: [13, 31]
+                        html: '<div class="saved-pin"><span>' + cat.icon + '</span>' + visitsBadgeHtml + '</div>',
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
                     });
 
                 var m = L.marker([lat, lng], { icon: icon });
@@ -3484,7 +3603,7 @@
             function hasActiveExcelFilters() {
                 return Boolean(
                     excelFilters.name || excelFilters.visits !== 'all' || excelFilters.category !== 'all' || excelFilters.hasElectricity !== 'all' ||
-                    excelFilters.group !== 'all' || excelFilters.visitDate || excelFilters.nights || excelFilters.address ||
+                    excelFilters.group !== 'all' || excelFilters.visitDate || excelFilters.nights || excelFilters.price !== 'all' || excelFilters.address ||
                     excelFilters.country !== 'all' || excelFilters.notes || excelFilters.photos !== 'all' || excelFilters.coords ||
                     excelFilters.elevation || excelFilters.temperature
                 );
@@ -3493,7 +3612,7 @@
             function clearAllExcelFilters() {
                 excelFilters = {
                     name: '', visits: 'all', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
-                    nights: '', address: '', country: 'all', notes: '', photos: 'all', coords: '',
+                    nights: '', price: 'all', address: '', country: 'all', notes: '', photos: 'all', coords: '',
                     elevation: '', temperature: ''
                 };
                 document.querySelectorAll('[data-flt-key]').forEach(function (el) {
@@ -3572,6 +3691,13 @@
                         var nTxt = (totalN !== null && totalN !== undefined) ? String(totalN) : '';
                         if (nTxt.indexOf(fNights) < 0) return false;
                     }
+                    if (excelFilters.price !== 'all') {
+                        var pFree = isPlaceFree(p);
+                        var pHasData = hasPlacePriceData(p);
+                        if (excelFilters.price === 'free' && !pFree) return false;
+                        if (excelFilters.price === 'paid' && (pFree || !pHasData)) return false;
+                        if (excelFilters.price === 'none' && pHasData) return false;
+                    }
                     if (fCoords && formatCoords(p.lat, p.lng).toLowerCase().indexOf(fCoords) < 0) return false;
                     if (fElev) {
                         var eleTxt = (p.elevation !== null && p.elevation !== undefined) ? String(Math.round(Number(p.elevation))) : '';
@@ -3599,6 +3725,8 @@
                         case 'nights':
                             va = getPlaceTotalNights(a); vb = getPlaceTotalNights(b);
                             return mul * ((va !== null && va !== undefined ? va : -1) - (vb !== null && vb !== undefined ? vb : -1));
+                        case 'price':
+                            return mul * (getPlaceSortPrice(a) - getPlaceSortPrice(b));
                         case 'address': return mul * (a.address || '').localeCompare(b.address || '', 'es');
                         case 'country': return mul * getCountryDisplayName(getPlaceCountryCode(a)).localeCompare(getCountryDisplayName(getPlaceCountryCode(b)), 'es');
                         case 'notes': return mul * (a.notes || '').localeCompare(b.notes || '', 'es');
@@ -3628,7 +3756,7 @@
                 }
 
                 if (!filtered.length) {
-                    tbody.innerHTML = '<tr><td colspan="15" class="text-center py-10 px-4 bg-white">' +
+                    tbody.innerHTML = '<tr><td colspan="16" class="text-center py-10 px-4 bg-white">' +
                         '<div class="text-2xl mb-1">📋</div>' +
                         '<div class="text-[14px] font-semibold text-gray-800">' + (savedPlaces.length === 0 ? 'No hay lugares registrados todavía' : 'Ningún lugar coincide con los filtros') + '</div>' +
                         (anyFilter ? '<button type="button" id="emptyClearFiltersBtn" class="mt-2.5 px-3.5 py-1.5 rounded-xl bg-[#FF9F24] text-white text-xs font-bold active:scale-95">Quitar todos los filtros</button>' : '<p class="text-xs text-gray-500 mt-1">Pulsa "+" o "Importar" arriba para añadir lugares.</p>') +
@@ -3661,6 +3789,21 @@
                             ? '<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-blue-50 text-[#104191] border border-blue-200 text-[11px] font-bold">' + totalNights + '</span>'
                             : '<span class="text-gray-400 font-mono text-[11.5px]">0</span>')
                         : '<span class="text-gray-400">—</span>';
+
+                    var pFree = isPlaceFree(p);
+                    var pHasP = p.price !== null && p.price !== undefined && p.price !== '' && !isNaN(Number(p.price)) && Number(p.price) > 0;
+                    var pHasPE = p.priceElectricity !== null && p.priceElectricity !== undefined && p.priceElectricity !== '' && !isNaN(Number(p.priceElectricity)) && Number(p.priceElectricity) > 0;
+                    var priceCell = '<span class="text-gray-400">—</span>';
+                    if (pFree) {
+                        priceCell = '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-bold">Gratis</span>' +
+                            (pHasPE ? ' <span class="text-[10.5px] font-mono text-red-600 font-semibold">⚡' + Number(p.priceElectricity).toFixed(2).replace(/\.00$/, '') + '€</span>' : '');
+                    } else if (pHasP || pHasPE) {
+                        var prParts = [];
+                        if (pHasP) prParts.push('<span class="font-mono font-bold text-amber-800">' + Number(p.price).toFixed(2).replace(/\.00$/, '') + ' €</span>');
+                        if (pHasPE) prParts.push('<span class="font-mono font-semibold text-red-600 text-[11px]">⚡' + Number(p.priceElectricity).toFixed(2).replace(/\.00$/, '') + '€</span>');
+                        priceCell = prParts.join(' ');
+                    }
+
                     var placeCc = getPlaceCountryCode(p);
                     var countryCell = placeCc
                         ? '<span class="inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-gray-800"><span>' + countryCodeToFlag(placeCc) + '</span><span>' + escapeHtml(getCountryDisplayName(placeCc)) + '</span></span>'
@@ -3674,13 +3817,14 @@
                         '<td class="whitespace-nowrap text-center col-tight">' +
                         '<button type="button" data-xl-map="' + safeId + '" title="Ir al punto en el mapa" class="w-7 h-7 rounded-lg bg-[#007AFF]/10 text-[#007AFF] inline-flex items-center justify-center text-sm active:scale-90">📍</button>' +
                         '</td>' +
-                        '<td class="font-bold text-gray-900"><div class="truncate max-w-[185px]">' + (p.pendingEnrichment ? '<span title="Pendiente de completar datos al tener cobertura" class="mr-1">⏳</span>' : '') + escapeHtml(p.name) + '</div></td>' +
+                        '<td class="font-bold text-gray-900 col-name-full whitespace-nowrap">' + (p.pendingEnrichment ? '<span title="Pendiente de completar datos al tener cobertura" class="mr-1">⏳</span>' : '') + escapeHtml(p.name) + '</td>' +
                         '<td class="text-center whitespace-nowrap col-tight">' + (getPlaceVisitCount(p) > 1 ? '<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 text-[11px] font-extrabold">' + getPlaceVisitCount(p) + '</span>' : '<span class="text-gray-400 font-semibold text-[11.5px]">1</span>') + '</td>' +
                         '<td>' + catCell + '</td>' +
                         '<td class="text-center col-tight">' + elecCell + '</td>' +
                         '<td class="whitespace-nowrap">' + (p.group ? '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[11px]">' + escapeHtml(p.group) + '</span>' : '<span class="text-gray-400">—</span>') + '</td>' +
                         '<td class="whitespace-nowrap text-gray-700">' + escapeHtml(formatVisitDateEs(p.visitDate) || '—') + '</td>' +
-                        '<td class="text-center whitespace-nowrap col-tight">' + nightsCell + '</td>' +
+                        '<td class="text-center whitespace-nowrap">' + nightsCell + '</td>' +
+                        '<td class="text-center whitespace-nowrap col-tight">' + priceCell + '</td>' +
                         '<td class="text-gray-600"><div class="truncate max-w-[195px]">' + escapeHtml(addrSingle || '—') + '</div></td>' +
                         '<td class="whitespace-nowrap">' + countryCell + '</td>' +
                         '<td class="text-gray-600"><div class="truncate max-w-[195px]">' + escapeHtml(notesSingle || '—') + '</div></td>' +
@@ -3741,8 +3885,9 @@
                 var computedNights = (place.nights !== null && place.nights !== undefined)
                     ? place.nights
                     : calculateNightsBetween(place.visitDate, place.departureDate);
-                var hasPrice = place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price));
-                var hasPriceElec = place.priceElectricity !== null && place.priceElectricity !== undefined && place.priceElectricity !== '' && !isNaN(Number(place.priceElectricity));
+                var placeIsFree = isPlaceFree(place);
+                var hasPrice = !placeIsFree && place.price !== null && place.price !== undefined && place.price !== '' && !isNaN(Number(place.price));
+                var hasPriceElec = !isCarPlace && place.priceElectricity !== null && place.priceElectricity !== undefined && place.priceElectricity !== '' && !isNaN(Number(place.priceElectricity));
 
                 var elecSelectorHtml = '';
                 if (!isCarPlace) {
@@ -3752,8 +3897,9 @@
                         '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasBlackWater ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-400') + '">🚽 Negras: ' + (place.hasBlackWater ? 'Sí' : 'No') + '</span>',
                         '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold ' + (place.hasPotableWater ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-gray-100 text-gray-400') + '">🚰 Agua potable: ' + (place.hasPotableWater ? 'Sí' : 'No') + '</span>'
                     ].join('');
-                    var priceHtml = (hasPrice || hasPriceElec)
+                    var priceHtml = (placeIsFree || hasPrice || hasPriceElec)
                         ? '<div class="flex flex-wrap gap-2 pt-2 border-t border-gray-100">' +
+                          (placeIsFree ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-300 text-[12px] font-bold">🏷️ Gratis</span>' : '') +
                           (hasPrice ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[12px] font-bold">💶 Precio: ' + Number(place.price).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                           (hasPriceElec ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[12px] font-bold">⚡ Con luz: ' + Number(place.priceElectricity).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                           '</div>'
@@ -3765,6 +3911,12 @@
                         '</div>' +
                         '<div class="flex flex-wrap gap-1.5">' + servicePills + '</div>' +
                         priceHtml +
+                        '</div>';
+                } else if (placeIsFree || hasPrice) {
+                    elecSelectorHtml =
+                        '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 flex flex-wrap gap-2">' +
+                        (placeIsFree ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-300 text-[12px] font-bold">🏷️ Gratis</span>' : '') +
+                        (hasPrice ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[12px] font-bold">💶 Precio: ' + Number(place.price).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                         '</div>';
                 }
 
@@ -3795,7 +3947,8 @@
                         var vDateStr = formatVisitDateEs(v.visitDate);
                         var vDepStr = formatVisitDateEs(v.departureDate);
                         var vNights = (v.nights !== null && v.nights !== undefined) ? v.nights : calculateNightsBetween(v.visitDate, v.departureDate);
-                        var hasVPrice = v.price !== null && v.price !== undefined && v.price !== '' && !isNaN(Number(v.price));
+                        var vIsFree = Boolean(v.isFree) || (v.price !== null && v.price !== undefined && v.price !== '' && !isNaN(Number(v.price)) && Number(v.price) === 0);
+                        var hasVPrice = !vIsFree && v.price !== null && v.price !== undefined && v.price !== '' && !isNaN(Number(v.price));
                         var hasVPriceElec = !isCarPlace && v.priceElectricity !== null && v.priceElectricity !== undefined && v.priceElectricity !== '' && !isNaN(Number(v.priceElectricity));
                         return '<div class="rounded-xl p-3 bg-gray-50/90 border border-gray-200/80 space-y-1.5">' +
                             '<div class="flex items-center justify-between gap-2">' +
@@ -3809,7 +3962,8 @@
                                 (vDateStr ? '<span>🗓️ ' + escapeHtml(vDateStr) + '</span>' : '') +
                                 (vDepStr ? '<span>🏁 ' + escapeHtml(vDepStr) + '</span>' : '') +
                             '</div>' : '') +
-                            ((hasVPrice || hasVPriceElec) ? '<div class="flex flex-wrap gap-1.5">' +
+                            ((vIsFree || hasVPrice || hasVPriceElec) ? '<div class="flex flex-wrap gap-1.5">' +
+                                (vIsFree ? '<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-bold">🏷️ Gratis</span>' : '') +
                                 (hasVPrice ? '<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">💶 ' + Number(v.price).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                                 (hasVPriceElec ? '<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold">⚡ Con luz: ' + Number(v.priceElectricity).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                             '</div>' : '') +
@@ -4139,7 +4293,11 @@
                 if ($('formDepartureWrap')) $('formDepartureWrap').classList.toggle('hidden', isCar);
                 if ($('formNightsRow')) $('formNightsRow').classList.toggle('hidden', isCar);
                 if ($('formAcServicesSection')) $('formAcServicesSection').classList.toggle('hidden', isCar);
-                if ($('formAcPricingSection')) $('formAcPricingSection').classList.toggle('hidden', isCar);
+                if ($('formPriceElecWrap')) $('formPriceElecWrap').classList.toggle('hidden', isCar);
+                if ($('formPricingGrid')) {
+                    $('formPricingGrid').classList.toggle('grid-cols-1', isCar);
+                    $('formPricingGrid').classList.toggle('grid-cols-2', !isCar);
+                }
                 updateFormNightsDisplay();
                 if (typeof renderFormVisitsHistory === 'function') renderFormVisitsHistory();
             }
@@ -4149,6 +4307,25 @@
                 if ($('formGreyWaterToggle')) $('formGreyWaterToggle').setAttribute('aria-checked', selectedHasGreyWater ? 'true' : 'false');
                 if ($('formBlackWaterToggle')) $('formBlackWaterToggle').setAttribute('aria-checked', selectedHasBlackWater ? 'true' : 'false');
                 if ($('formPotableWaterToggle')) $('formPotableWaterToggle').setAttribute('aria-checked', selectedHasPotableWater ? 'true' : 'false');
+            }
+
+            function updateFormFreeUI() {
+                var tog = $('formFreeToggle');
+                var lbl = $('formFreeLabel');
+                var wrap = $('formPriceInputWrap');
+                var inp = $('placePriceInput');
+                if (tog) tog.setAttribute('aria-checked', selectedIsFree ? 'true' : 'false');
+                if (lbl) {
+                    lbl.className = selectedIsFree ? 'text-[12.5px] font-extrabold text-emerald-700' : 'text-[12.5px] font-semibold text-gray-500';
+                }
+                if (wrap) {
+                    wrap.classList.toggle('opacity-55', selectedIsFree);
+                    wrap.classList.toggle('bg-emerald-50/70', selectedIsFree);
+                }
+                if (inp) {
+                    inp.placeholder = selectedIsFree ? 'Gratis' : 'Ej. 10';
+                    if (selectedIsFree) inp.value = '';
+                }
             }
 
             function renderCategorySelector() {
@@ -4200,7 +4377,11 @@
                 if ($('placeGroupInput')) $('placeGroupInput').value = v.group || '';
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = v.visitDate ? isoToDatetimeLocal(v.visitDate) : '';
                 if ($('placeDepartureDateInput')) $('placeDepartureDateInput').value = v.departureDate ? isoToDatetimeLocal(v.departureDate) : '';
-                if ($('placePriceInput')) $('placePriceInput').value = (v.price !== null && v.price !== undefined) ? v.price : '';
+                selectedIsFree = Boolean(v.isFree) || (v.price !== null && v.price !== undefined && Number(v.price) === 0);
+                updateFormFreeUI();
+                if (!selectedIsFree && $('placePriceInput')) {
+                    $('placePriceInput').value = (v.price !== null && v.price !== undefined && Number(v.price) > 0) ? v.price : '';
+                }
                 if ($('placePriceElecInput')) $('placePriceElecInput').value = (v.priceElectricity !== null && v.priceElectricity !== undefined) ? v.priceElectricity : '';
                 if (v.nights !== null && v.nights !== undefined && $('formNightsDisplay')) {
                     $('formNightsDisplay').textContent = v.nights + (v.nights === 1 ? ' noche' : ' noches');
@@ -4213,7 +4394,7 @@
                 if (!currentFormVisits.length) {
                     currentFormVisits.push(normalizeVisitItem({
                         id: createVisitId(),
-                        group: String(new Date().getFullYear()),
+                        group: ($('placeGroupInput') ? $('placeGroupInput').value.trim() : ''),
                         visitDate: new Date().toISOString()
                     }, ''));
                 }
@@ -4221,6 +4402,13 @@
                 var isCar = selectedFormVehicle === 'coche';
                 v.group = $('placeGroupInput') ? $('placeGroupInput').value.trim() : '';
                 v.visitDate = datetimeLocalToIso($('placeVisitDateInput') ? $('placeVisitDateInput').value : '');
+                v.isFree = Boolean(selectedIsFree);
+                var pr = $('placePriceInput') ? $('placePriceInput').value.trim().replace(',', '.') : '';
+                if (v.isFree) {
+                    v.price = 0;
+                } else {
+                    v.price = pr !== '' && !isNaN(parseFloat(pr)) && parseFloat(pr) >= 0 ? parseFloat(pr) : null;
+                }
                 if (!isCar) {
                     v.departureDate = datetimeLocalToIso($('placeDepartureDateInput') ? $('placeDepartureDateInput').value : '');
                     var calc = calculateNightsBetween(
@@ -4228,9 +4416,7 @@
                         $('placeDepartureDateInput') ? $('placeDepartureDateInput').value : ''
                     );
                     if (calc !== null) v.nights = calc;
-                    var pr = $('placePriceInput') ? $('placePriceInput').value.trim().replace(',', '.') : '';
                     var pe = $('placePriceElecInput') ? $('placePriceElecInput').value.trim().replace(',', '.') : '';
-                    v.price = pr !== '' && !isNaN(parseFloat(pr)) && parseFloat(pr) >= 0 ? parseFloat(pr) : null;
                     v.priceElectricity = pe !== '' && !isNaN(parseFloat(pe)) && parseFloat(pe) >= 0 ? parseFloat(pe) : null;
                 }
                 updateVisitCardInputsInDom(0);
@@ -4250,9 +4436,17 @@
                 setIfNotFocused('visitDate', v.visitDate ? isoToDatetimeLocal(v.visitDate) : '');
                 setIfNotFocused('departureDate', v.departureDate ? isoToDatetimeLocal(v.departureDate) : '');
                 setIfNotFocused('nights', (v.nights !== null && v.nights !== undefined) ? String(v.nights) : '');
-                setIfNotFocused('price', (v.price !== null && v.price !== undefined) ? String(v.price) : '');
+                setIfNotFocused('price', v.isFree ? '' : ((v.price !== null && v.price !== undefined && Number(v.price) > 0) ? String(v.price) : ''));
                 setIfNotFocused('priceElectricity', (v.priceElectricity !== null && v.priceElectricity !== undefined) ? String(v.priceElectricity) : '');
                 setIfNotFocused('notes', v.notes || '');
+                var freeBtn = card.querySelector('[data-visit-free="' + idx + '"]');
+                if (freeBtn) {
+                    freeBtn.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold border active:scale-95 transition-colors ' +
+                        (v.isFree ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-gray-100 text-gray-500 border-gray-200');
+                    freeBtn.textContent = v.isFree ? '✓ Gratis' : 'Gratis';
+                }
+                var priceInp = card.querySelector('[data-visit-field="price"]');
+                if (priceInp) priceInp.placeholder = v.isFree ? 'Gratis' : 'Ej. 10';
             }
 
             function addNewVisitToForm(scrollToCard) {
@@ -4298,7 +4492,8 @@
                     var arrVal = v.visitDate ? isoToDatetimeLocal(v.visitDate) : '';
                     var depVal = v.departureDate ? isoToDatetimeLocal(v.departureDate) : '';
                     var nightsVal = (v.nights !== null && v.nights !== undefined) ? String(v.nights) : '';
-                    var priceVal = (v.price !== null && v.price !== undefined) ? String(v.price) : '';
+                    var vIsFree = Boolean(v.isFree) || (v.price !== null && v.price !== undefined && Number(v.price) === 0);
+                    var priceVal = (!vIsFree && v.price !== null && v.price !== undefined && Number(v.price) > 0) ? String(v.price) : '';
                     var priceElecVal = (v.priceElectricity !== null && v.priceElectricity !== undefined) ? String(v.priceElectricity) : '';
                     var isPrimary = idx === 0;
 
@@ -4335,8 +4530,11 @@
 
                         '<div class="grid ' + (isCar ? 'grid-cols-1' : 'grid-cols-2') + ' gap-2">' +
                         '<div class="bg-white rounded-xl px-2.5 py-1.5 border border-gray-200/70">' +
+                        '<div class="flex items-center justify-between gap-1 mb-0.5">' +
                         '<label class="block text-[9.5px] font-semibold uppercase text-gray-400">💶 Tarifa (€)</label>' +
-                        '<input type="number" step="0.01" min="0" data-visit-idx="' + idx + '" data-visit-field="price" value="' + escapeHtml(priceVal) + '" placeholder="Ej. 10" class="w-full text-[13px] font-mono text-gray-800 bg-transparent outline-none" />' +
+                        '<button type="button" data-visit-free="' + idx + '" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border active:scale-95 transition-colors ' + (vIsFree ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-gray-100 text-gray-500 border-gray-200') + '">' + (vIsFree ? '✓ Gratis' : 'Gratis') + '</button>' +
+                        '</div>' +
+                        '<input type="number" step="0.01" min="0" data-visit-idx="' + idx + '" data-visit-field="price" value="' + escapeHtml(priceVal) + '" placeholder="' + (vIsFree ? 'Gratis' : 'Ej. 10') + '" class="w-full text-[13px] font-mono text-gray-800 bg-transparent outline-none" />' +
                         '</div>' +
                         (!isCar ? '<div class="bg-white rounded-xl px-2.5 py-1.5 border border-gray-200/70">' +
                         '<label class="block text-[9.5px] font-semibold uppercase text-gray-400">⚡ Tarifa con luz (€)</label>' +
@@ -4386,7 +4584,18 @@
                             v.nights = nTrim !== '' && !isNaN(parseInt(nTrim, 10)) ? Math.max(0, parseInt(nTrim, 10)) : null;
                         } else if (field === 'price') {
                             var pTrim = raw.trim().replace(',', '.');
-                            v.price = pTrim !== '' && !isNaN(parseFloat(pTrim)) && parseFloat(pTrim) >= 0 ? parseFloat(pTrim) : null;
+                            var pNum = pTrim !== '' && !isNaN(parseFloat(pTrim)) && parseFloat(pTrim) >= 0 ? parseFloat(pTrim) : null;
+                            if (pNum !== null && pNum > 0) {
+                                v.isFree = false;
+                                v.price = pNum;
+                                updateVisitCardInputsInDom(idx);
+                            } else if (pNum === 0) {
+                                v.isFree = true;
+                                v.price = 0;
+                                updateVisitCardInputsInDom(idx);
+                            } else {
+                                v.price = v.isFree ? 0 : null;
+                            }
                         } else if (field === 'priceElectricity') {
                             var peTrim = raw.trim().replace(',', '.');
                             v.priceElectricity = peTrim !== '' && !isNaN(parseFloat(peTrim)) && parseFloat(peTrim) >= 0 ? parseFloat(peTrim) : null;
@@ -4397,6 +4606,18 @@
                     }
                     el.addEventListener(evName, onFieldUpdate);
                     if (evName === 'change') el.addEventListener('input', onFieldUpdate);
+                });
+
+                listEl.querySelectorAll('[data-visit-free]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var idx = parseInt(btn.dataset.visitFree, 10);
+                        var v = currentFormVisits[idx];
+                        if (!v) return;
+                        v.isFree = !Boolean(v.isFree);
+                        v.price = v.isFree ? 0 : null;
+                        updateVisitCardInputsInDom(idx);
+                        if (idx === 0) syncTopFieldsFromPrimaryVisit();
+                    });
                 });
 
                 listEl.querySelectorAll('[data-rm-visit]').forEach(function (btn) {
@@ -4448,6 +4669,7 @@
                 selectedHasGreyWater = false;
                 selectedHasBlackWater = false;
                 selectedHasPotableWater = false;
+                selectedIsFree = false;
                 currentFormPhotos = [];
                 currentFormVisits = [normalizeVisitItem({
                     id: createVisitId(),
@@ -4462,6 +4684,7 @@
                 updateFormVehicleUI();
                 renderCategorySelector();
                 updateFormServicesUI();
+                updateFormFreeUI();
                 renderFormPhotosPreview();
                 renderFormVisitsHistory();
 
@@ -4498,7 +4721,7 @@
                 if ($('placeNameInput')) $('placeNameInput').value = p.name || '';
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = p.visitDate ? isoToDatetimeLocal(p.visitDate) : '';
                 if ($('placeDepartureDateInput')) $('placeDepartureDateInput').value = p.departureDate ? isoToDatetimeLocal(p.departureDate) : '';
-                if ($('placePriceInput')) $('placePriceInput').value = (p.price !== null && p.price !== undefined) ? p.price : '';
+                if ($('placePriceInput')) $('placePriceInput').value = (!isPlaceFree(p) && p.price !== null && p.price !== undefined && Number(p.price) > 0) ? p.price : '';
                 if ($('placePriceElecInput')) $('placePriceElecInput').value = (p.priceElectricity !== null && p.priceElectricity !== undefined) ? p.priceElectricity : '';
                 if ($('placeAddressInput')) $('placeAddressInput').value = p.address || '';
                 if ($('placeLatInput')) $('placeLatInput').value = Number(p.lat).toFixed(6);
@@ -4514,12 +4737,14 @@
                 selectedHasGreyWater = Boolean(p.hasGreyWater);
                 selectedHasBlackWater = Boolean(p.hasBlackWater);
                 selectedHasPotableWater = Boolean(p.hasPotableWater);
+                selectedIsFree = isPlaceFree(p);
                 currentFormPhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
                 currentFormCountryCode = normalizeCountryCode(p.countryCode);
                 currentFormVisits = getPlaceVisits(p).map(function (v) { return Object.assign({}, v); });
                 updateFormVehicleUI();
                 renderCategorySelector();
                 updateFormServicesUI();
+                updateFormFreeUI();
                 renderFormPhotosPreview();
                 renderFormVisitsHistory();
                 formGeoFailed = { address: false, group: false, elevation: false, temperature: false };
@@ -4560,9 +4785,11 @@
                 var depIso = isCar ? '' : datetimeLocalToIso($('placeDepartureDateInput') ? $('placeDepartureDateInput').value : '');
                 var nightsVal = (!isCar && depIso) ? calculateNightsBetween(visitIso, depIso) : null;
 
-                var priceRaw = (!isCar && $('placePriceInput')) ? $('placePriceInput').value.trim() : '';
-                var priceElecRaw = (!isCar && $('placePriceElecInput')) ? $('placePriceElecInput').value.trim() : '';
-                var priceVal = priceRaw !== '' && !isNaN(parseFloat(priceRaw)) && parseFloat(priceRaw) >= 0 ? parseFloat(priceRaw) : null;
+                var priceRaw = $('placePriceInput') ? $('placePriceInput').value.trim().replace(',', '.') : '';
+                var priceElecRaw = (!isCar && $('placePriceElecInput')) ? $('placePriceElecInput').value.trim().replace(',', '.') : '';
+                var priceParsed = priceRaw !== '' && !isNaN(parseFloat(priceRaw)) && parseFloat(priceRaw) >= 0 ? parseFloat(priceRaw) : null;
+                var isFreeTop = Boolean(selectedIsFree) || (priceParsed !== null && priceParsed === 0);
+                var priceVal = isFreeTop ? 0 : priceParsed;
                 var priceElecVal = priceElecRaw !== '' && !isNaN(parseFloat(priceElecRaw)) && parseFloat(priceElecRaw) >= 0 ? parseFloat(priceElecRaw) : null;
 
                 var finalVisits = (Array.isArray(currentFormVisits) && currentFormVisits.length > 0)
@@ -4577,6 +4804,7 @@
                         visitDate: visitIso,
                         departureDate: depIso,
                         nights: nightsVal,
+                        isFree: isFreeTop,
                         price: priceVal,
                         priceElectricity: priceElecVal,
                         notes: ''
@@ -4588,7 +4816,8 @@
                 var finalVisitIso = latestVisit.visitDate || visitIso;
                 var finalDepIso = latestVisit.departureDate || (isCar ? '' : depIso);
                 var finalNights = (latestVisit.nights !== null && latestVisit.nights !== undefined) ? latestVisit.nights : nightsVal;
-                var finalPrice = (latestVisit.price !== null && latestVisit.price !== undefined) ? latestVisit.price : priceVal;
+                var finalIsFree = Boolean(latestVisit.isFree) || (latestVisit.price !== null && latestVisit.price !== undefined && Number(latestVisit.price) === 0);
+                var finalPrice = finalIsFree ? 0 : ((latestVisit.price !== null && latestVisit.price !== undefined) ? latestVisit.price : priceVal);
                 var finalPriceElec = isCar ? null : ((latestVisit.priceElectricity !== null && latestVisit.priceElectricity !== undefined) ? latestVisit.priceElectricity : priceElecVal);
 
                 var finalAddr = ($('placeAddressInput') ? $('placeAddressInput').value.trim() : '') || formatCoords(lat, lng);
@@ -4628,6 +4857,7 @@
                     hasGreyWater: isCar ? false : Boolean(selectedHasGreyWater),
                     hasBlackWater: isCar ? false : Boolean(selectedHasBlackWater),
                     hasPotableWater: isCar ? false : Boolean(selectedHasPotableWater),
+                    isFree: finalIsFree,
                     price: finalPrice,
                     priceElectricity: finalPriceElec,
                     notes: $('placeNotesInput') ? $('placeNotesInput').value.trim() : '',
@@ -4702,6 +4932,7 @@
                                 '<visitDate>' + escapeXml(v.visitDate || '') + '</visitDate>' +
                                 '<departureDate>' + escapeXml(v.departureDate || '') + '</departureDate>' +
                                 '<nights>' + (v.nights !== null && v.nights !== undefined ? String(v.nights) : '') + '</nights>' +
+                                '<isFree>' + (v.isFree ? 'true' : 'false') + '</isFree>' +
                                 '<price>' + (v.price !== null && v.price !== undefined ? String(v.price) : '') + '</price>' +
                                 '<priceElectricity>' + (v.priceElectricity !== null && v.priceElectricity !== undefined ? String(v.priceElectricity) : '') + '</priceElectricity>' +
                                 '<notes>' + escapeXml(v.notes || '') + '</notes>' +
@@ -4714,7 +4945,7 @@
                         '\n            <elevation>' + (p.elevation !== null && p.elevation !== undefined ? p.elevation : '') + '</elevation>' +
                         '\n            <temperature>' + (p.temperature !== null && p.temperature !== undefined ? p.temperature : '') + '</temperature>' +
                         '\n            <accuracyUnit>meters</accuracyUnit>\n            <accuracy>' + accStr + '</accuracy>' +
-                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <departureDate>' + escapeXml(p.departureDate || '') + '</departureDate>\n            <nights>' + (p.nights !== null && p.nights !== undefined ? String(p.nights) : '') + '</nights>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n            <hasGreyWater>' + (p.hasGreyWater ? 'true' : 'false') + '</hasGreyWater>\n            <hasBlackWater>' + (p.hasBlackWater ? 'true' : 'false') + '</hasBlackWater>\n            <hasPotableWater>' + (p.hasPotableWater ? 'true' : 'false') + '</hasPotableWater>\n            <price>' + (p.price !== null && p.price !== undefined ? String(p.price) : '') + '</price>\n            <priceElectricity>' + (p.priceElectricity !== null && p.priceElectricity !== undefined ? String(p.priceElectricity) : '') + '</priceElectricity>' + visitsXml + '\n        </place>';
+                        '\n            <pinColor>' + escapeXml(p.pinColor || 'red') + '</pinColor>\n            <vehicleType>' + escapeXml(normalizeVehicleType(p.vehicleType)) + '</vehicleType>\n            <category>' + escapeXml(p.category || 'otros') + '</category>\n            <departureDate>' + escapeXml(p.departureDate || '') + '</departureDate>\n            <nights>' + (p.nights !== null && p.nights !== undefined ? String(p.nights) : '') + '</nights>\n            <hasElectricity>' + (p.hasElectricity ? 'true' : 'false') + '</hasElectricity>\n            <hasGreyWater>' + (p.hasGreyWater ? 'true' : 'false') + '</hasGreyWater>\n            <hasBlackWater>' + (p.hasBlackWater ? 'true' : 'false') + '</hasBlackWater>\n            <hasPotableWater>' + (p.hasPotableWater ? 'true' : 'false') + '</hasPotableWater>\n            <isFree>' + (isPlaceFree(p) ? 'true' : 'false') + '</isFree>\n            <price>' + (p.price !== null && p.price !== undefined ? String(p.price) : '') + '</price>\n            <priceElectricity>' + (p.priceElectricity !== null && p.priceElectricity !== undefined ? String(p.priceElectricity) : '') + '</priceElectricity>' + visitsXml + '\n        </place>';
                 }).join('\n');
                 var grpTitle = (places.length && places[0].group) ? places[0].group : 'Mis sitios';
                 return '<?xml version="1.0" encoding="utf-8" ?>\n<mpGroup>\n    <app>MyPlaces</app>\n    <appVersion>2.3.7</appVersion>\n    <formatVersion>2.3</formatVersion>\n    <exportDate>' + exportDate + '</exportDate>\n    <title>' + escapeXml(grpTitle) + '</title>\n    <subTitle></subTitle>\n    <places>' + (items ? '\n' + items + '\n    ' : '') + '</places>\n</mpGroup>';
@@ -5175,8 +5406,10 @@
                     var departureDate = depRaw && !isNaN(Date.parse(depRaw)) ? new Date(depRaw).toISOString() : '';
                     var nightsRaw = getChildText(n, ['nights']);
                     var nightsVal = nightsRaw !== '' && !isNaN(parseInt(nightsRaw, 10)) ? parseInt(nightsRaw, 10) : null;
+                    var isFreeXml = parseBoolTag(['isFree', 'free', 'gratis']);
                     var priceRawXml = getChildText(n, ['price']);
                     var priceXml = priceRawXml !== '' && !isNaN(parseFloat(priceRawXml)) ? parseFloat(priceRawXml) : null;
+                    if (priceXml === 0) isFreeXml = true;
                     var priceElecRawXml = getChildText(n, ['priceElectricity']);
                     var priceElecXml = priceElecRawXml !== '' && !isNaN(parseFloat(priceElecRawXml)) ? parseFloat(priceElecRawXml) : null;
                     var photos = [], seen = new Set();
@@ -5198,6 +5431,7 @@
                             visitDate: vdRaw && !isNaN(Date.parse(vdRaw)) ? new Date(vdRaw).toISOString() : '',
                             departureDate: ddRaw && !isNaN(Date.parse(ddRaw)) ? new Date(ddRaw).toISOString() : '',
                             nights: vnRaw !== '' && !isNaN(parseInt(vnRaw, 10)) ? parseInt(vnRaw, 10) : null,
+                            isFree: (function () { var r = getChildText(vn, ['isFree', 'free', 'gratis']).toLowerCase(); return r === 'true' || r === '1' || r === 'si' || r === 'sí' || r === 'yes'; })(),
                             price: vpRaw !== '' && !isNaN(parseFloat(vpRaw)) ? parseFloat(vpRaw) : null,
                             priceElectricity: vpeRaw !== '' && !isNaN(parseFloat(vpeRaw)) ? parseFloat(vpeRaw) : null,
                             notes: getChildText(vn, ['notes', 'note'])
@@ -5216,7 +5450,7 @@
                         category: catRaw ? normalizeCategory(catRaw) : detectCategoryFromText(title + ' ' + notes),
                         departureDate: departureDate, nights: nightsVal,
                         hasElectricity: hasElectricity, hasGreyWater: hasGreyWater, hasBlackWater: hasBlackWater, hasPotableWater: hasPotableWater,
-                        price: priceXml, priceElectricity: priceElecXml, notes: notes, photos: photos,
+                        isFree: isFreeXml, price: priceXml, priceElectricity: priceElecXml, notes: notes, photos: photos,
                         visits: parsedVisits,
                         createdAt: visitDate ? Date.parse(visitDate) : Date.now()
                     });
@@ -5280,6 +5514,7 @@
                             visitDate: topV.visitDate || m.visitDate || inc.visitDate || '',
                             departureDate: topV.departureDate || m.departureDate || inc.departureDate || '',
                             nights: (topV.nights !== null && topV.nights !== undefined) ? topV.nights : ((m.nights !== null && m.nights !== undefined) ? m.nights : inc.nights),
+                            isFree: Boolean(topV.isFree || m.isFree || inc.isFree),
                             price: (topV.price !== null && topV.price !== undefined) ? topV.price : ((m.price !== null && m.price !== undefined) ? m.price : inc.price),
                             priceElectricity: (topV.priceElectricity !== null && topV.priceElectricity !== undefined) ? topV.priceElectricity : ((m.priceElectricity !== null && m.priceElectricity !== undefined) ? m.priceElectricity : inc.priceElectricity),
                             creationDate: m.creationDate || inc.creationDate || '',
@@ -5813,7 +6048,20 @@
                 on('placeVisitDateInput', 'input', handleTopVisitChange);
                 on('placeDepartureDateInput', 'change', handleTopVisitChange);
                 on('placeDepartureDateInput', 'input', handleTopVisitChange);
-                on('placePriceInput', 'input', syncPrimaryVisitFromTopFields);
+                on('formFreeToggleRow', 'click', function () {
+                    selectedIsFree = !selectedIsFree;
+                    updateFormFreeUI();
+                    syncPrimaryVisitFromTopFields();
+                });
+                on('placePriceInput', 'input', function () {
+                    var valRaw = $('placePriceInput') ? $('placePriceInput').value.trim().replace(',', '.') : '';
+                    var num = valRaw !== '' ? parseFloat(valRaw) : NaN;
+                    if (!isNaN(num) && num > 0 && selectedIsFree) {
+                        selectedIsFree = false;
+                        updateFormFreeUI();
+                    }
+                    syncPrimaryVisitFromTopFields();
+                });
                 on('placePriceElecInput', 'input', syncPrimaryVisitFromTopFields);
                 on('addVisitHistoryBtn', 'click', function () { addNewVisitToForm(true); });
 
@@ -5833,6 +6081,35 @@
                     var lat = parseFloat($('placeLatInput').value), lng = parseFloat($('placeLngInput').value);
                     if (isNaN(lat) || isNaN(lng)) return showToast('Introduce coordenadas válidas');
                     copyTextToClipboard(formatCoords(lat, lng), 'Coordenadas copiadas');
+                });
+
+                on('pasteFormCoordsBtn', 'click', async function () {
+                    var rawText = '';
+                    try {
+                        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                            rawText = await navigator.clipboard.readText();
+                        }
+                    } catch (e) {
+                        rawText = '';
+                    }
+                    if (!rawText || !parseCoordinatesText(rawText)) {
+                        var manual = window.prompt('Pega aquí las coordenadas (ej. 42.200123, 2.190456 o enlace de Maps):', rawText || '');
+                        if (manual === null) return;
+                        rawText = manual;
+                    }
+                    var parsed = parseCoordinatesText(rawText);
+                    if (!parsed) {
+                        showToast('No se reconocieron coordenadas válidas');
+                        return;
+                    }
+                    if ($('placeLatInput')) $('placeLatInput').value = parsed.lat.toFixed(6);
+                    if ($('placeLngInput')) $('placeLngInput').value = parsed.lng.toFixed(6);
+                    if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '0';
+                    formCoordsTouched = true;
+                    moveFormMapTo(parsed.lat, parsed.lng, 16);
+                    var isNewPlace = !($('editPlaceId') && $('editPlaceId').value);
+                    showToast('📋 Coordenadas pegadas: ' + formatCoords(parsed.lat, parsed.lng), 2200);
+                    refreshFormGeoDetails(parsed.lat, parsed.lng, { updateAddress: true, updateGroup: true, updateElevation: true, updateTemperature: isNewPlace });
                 });
 
                 async function detectFromCoords(lat, lng, fromGps, needElev) {
