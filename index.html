@@ -156,11 +156,13 @@
         }
 
         .splash-years {
-            margin-top: 4px;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.18em;
+            margin-top: 10px;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
             color: #c4f94d;
+            text-shadow: 0 2px 12px rgba(168, 230, 0, 0.35);
+            animation: splashTitleIn 0.65s ease 0.2s both;
         }
 
         .splash-bar-track {
@@ -938,10 +940,13 @@
                     <span id="pendingSyncIcon">⏳</span>
                     <span id="pendingSyncLabel">0 pendientes</span>
                 </button>
-                <button id="openListPillBtn" type="button" class="ios-glass pointer-events-auto flex items-center gap-2 px-4 h-11 rounded-full text-gray-900 font-semibold text-[14.5px] active:scale-95 transition-transform">
-                    <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-sm">🚐</span>
-                    <span id="listPillTitle">Lugares visitados</span>
-                    <span id="placesCountBadge" class="bg-[#007AFF] text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+                <button id="openListPillBtn" type="button" class="ios-glass pointer-events-auto flex flex-col items-start justify-center px-3.5 py-2 min-h-[44px] max-w-[calc(100vw-92px)] rounded-[22px] text-gray-900 font-semibold text-[14.5px] active:scale-95 transition-transform">
+                    <div class="flex items-center gap-2">
+                        <span id="listPillVehicleIcon" class="w-6 h-6 rounded-full bg-[#FF9F24]/15 text-[#FF9F24] flex items-center justify-center text-sm shrink-0">🚐</span>
+                        <span id="listPillTitle" class="whitespace-nowrap">Lugares visitados</span>
+                        <span id="placesCountBadge" class="bg-[#007AFF] text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[22px] text-center shrink-0">0</span>
+                    </div>
+                    <div id="visitedCountriesFlags" class="hidden w-full flex flex-wrap items-center gap-1.5 mt-1.5 pt-1 border-t border-black/5 pl-0.5 text-[16px] leading-none" aria-label="Países visitados"></div>
                 </button>
             </div>
 
@@ -998,24 +1003,23 @@
                 <table class="excel-table" id="excelPlacesTable">
                     <thead>
                         <tr class="excel-header-row">
-                            <th class="no-sort text-center" style="min-width:74px;">Acciones</th>
+                            <th class="no-sort text-center" style="min-width:48px;">GPS</th>
                             <th data-sort-col="name" style="min-width:165px;">Nombre <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="visits" style="min-width:78px;">Visitas <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="category" style="min-width:126px;">Categoría <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="hasElectricity" style="min-width:92px;">⚡ Luz <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="group" style="min-width:100px;">Grupo <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="visitDate" style="min-width:132px;">Fecha <span class="sort-ind text-[10px] text-gray-400"></span></th>
+                            <th data-sort-col="nights" style="min-width:84px;">🌙 Noches <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="address" style="min-width:180px;">Dirección <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="notes" style="min-width:175px;">Notas <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="photos" style="min-width:112px;">Fotos <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="coords" style="min-width:142px;">Coordenadas <span class="sort-ind text-[10px] text-gray-400"></span></th>
-                            <th data-sort-col="accuracy" style="min-width:92px;">Precisión (m) <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="elevation" style="min-width:92px;">Altitud (m) <span class="sort-ind text-[10px] text-gray-400"></span></th>
                             <th data-sort-col="temperature" style="min-width:92px;">🌡️ Temp <span class="sort-ind text-[10px] text-gray-400"></span></th>
-                            <th data-sort-col="creationDate" style="min-width:132px;">Creación <span class="sort-ind text-[10px] text-gray-400"></span></th>
                         </tr>
                         <tr class="excel-filter-row">
-                            <th class="text-center text-[10px] font-semibold text-gray-400">#</th>
+                            <th class="text-center text-[10px] font-semibold text-gray-400">📍</th>
                             <th><input type="text" id="fltName" data-flt-key="name" placeholder="Filtrar..." class="excel-filter-input" /></th>
                             <th>
                                 <select id="fltVisits" data-flt-key="visits" class="excel-filter-select" style="min-width:66px;">
@@ -1034,6 +1038,7 @@
                             </th>
                             <th><select id="fltGroup" data-flt-key="group" class="excel-filter-select"><option value="all">Todos</option></select></th>
                             <th><input type="text" id="fltDate" data-flt-key="visitDate" placeholder="Ej. 2026-08" class="excel-filter-input" /></th>
+                            <th><input type="text" id="fltNights" data-flt-key="nights" placeholder="Ej. 2" class="excel-filter-input" style="min-width:60px;" /></th>
                             <th><input type="text" id="fltAddress" data-flt-key="address" placeholder="Filtrar..." class="excel-filter-input" /></th>
                             <th><input type="text" id="fltNotes" data-flt-key="notes" placeholder="Filtrar..." class="excel-filter-input" /></th>
                             <th>
@@ -1044,10 +1049,8 @@
                                 </select>
                             </th>
                             <th><input type="text" id="fltCoords" data-flt-key="coords" placeholder="42.43..." class="excel-filter-input" /></th>
-                            <th><input type="text" id="fltAccuracy" data-flt-key="accuracy" placeholder="Ej. 10" class="excel-filter-input" /></th>
                             <th><input type="text" id="fltElevation" data-flt-key="elevation" placeholder="Ej. 900" class="excel-filter-input" /></th>
                             <th><input type="text" id="fltTemperature" data-flt-key="temperature" placeholder="Ej. 18" class="excel-filter-input" /></th>
-                            <th><input type="text" id="fltCreation" data-flt-key="creationDate" placeholder="Ej. 2026" class="excel-filter-input" /></th>
                         </tr>
                     </thead>
                     <tbody id="excelTableBody"></tbody>
@@ -1751,6 +1754,7 @@
             var pasteTargetVehicle = activeVehicle;
             var currentFormPhotos = [];
             var currentFormVisits = [];
+            var currentFormCountryCode = '';
             var selectedCategoryId = 'area_ac';
             var selectedHasElectricity = false;
             var selectedHasGreyWater = false;
@@ -1763,8 +1767,8 @@
             var excelSortDir = 'desc';
             var excelFilters = {
                 name: '', visits: 'all', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
-                address: '', notes: '', photos: 'all', coords: '',
-                accuracy: '', elevation: '', temperature: '', creationDate: ''
+                nights: '', address: '', notes: '', photos: 'all', coords: '',
+                elevation: '', temperature: ''
             };
 
             var toastTimer = null;
@@ -2175,6 +2179,227 @@
                 return 1;
             }
 
+            function getPlaceTotalNights(place) {
+                if (!place) return null;
+                var total = 0;
+                var hasAny = false;
+                if (Array.isArray(place.visits) && place.visits.length > 0) {
+                    place.visits.forEach(function (v) {
+                        if (!v) return;
+                        var n = (v.nights !== undefined && v.nights !== null && v.nights !== '' && !isNaN(Number(v.nights)))
+                            ? Math.max(0, Math.round(Number(v.nights)))
+                            : calculateNightsBetween(v.visitDate, v.departureDate);
+                        if (n !== null && n !== undefined && !isNaN(n)) {
+                            total += n;
+                            hasAny = true;
+                        }
+                    });
+                    if (hasAny) return total;
+                }
+                if (place.nights !== undefined && place.nights !== null && place.nights !== '' && !isNaN(Number(place.nights))) {
+                    return Math.max(0, Math.round(Number(place.nights)));
+                }
+                return calculateNightsBetween(place.visitDate, place.departureDate);
+            }
+
+            function normalizeCountryCode(raw) {
+                var s = String(raw || '').trim().toUpperCase();
+                return /^[A-Z]{2}$/.test(s) ? s : '';
+            }
+
+            function countryCodeToFlag(code) {
+                var c = normalizeCountryCode(code);
+                if (!c) return '';
+                try {
+                    return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65);
+                } catch (e) {
+                    return c;
+                }
+            }
+
+            var COUNTRY_NAMES_ES = {
+                ES: 'España', FR: 'Francia', AD: 'Andorra', PT: 'Portugal', IT: 'Italia',
+                CH: 'Suiza', DE: 'Alemania', AT: 'Austria', BE: 'Bélgica', NL: 'Países Bajos',
+                LU: 'Luxemburgo', GB: 'Reino Unido', IE: 'Irlanda', MC: 'Mónaco', SM: 'San Marino',
+                LI: 'Liechtenstein', GI: 'Gibraltar', DK: 'Dinamarca', NO: 'Noruega', SE: 'Suecia',
+                FI: 'Finlandia', IS: 'Islandia', PL: 'Polonia', CZ: 'Chequia', SK: 'Eslovaquia',
+                HU: 'Hungría', SI: 'Eslovenia', HR: 'Croacia', GR: 'Grecia', RO: 'Rumanía',
+                BG: 'Bulgaria', MA: 'Marruecos', US: 'Estados Unidos', CA: 'Canadá', MX: 'México',
+                AR: 'Argentina', CL: 'Chile', JP: 'Japón', TR: 'Turquía'
+            };
+
+            var COUNTRY_NAME_ALIASES = [
+                ['ES', ['espana', 'espanya', 'spain', 'espagne', 'spanien', 'spagna']],
+                ['FR', ['francia', 'franca', 'france', 'frankreich']],
+                ['AD', ['andorra', 'andorre']],
+                ['PT', ['portugal']],
+                ['IT', ['italia', 'italy', 'italie', 'italien']],
+                ['CH', ['suiza', 'suissa', 'switzerland', 'suisse', 'schweiz', 'svizzera']],
+                ['DE', ['alemania', 'alemanya', 'germany', 'allemagne', 'deutschland', 'germania']],
+                ['AT', ['austria', 'autriche', 'osterreich']],
+                ['BE', ['belgica', 'belgium', 'belgique', 'belgie', 'belgien']],
+                ['NL', ['paises bajos', 'paisos baixos', 'holanda', 'netherlands', 'nederland', 'pays-bas']],
+                ['LU', ['luxemburgo', 'luxemburg', 'luxembourg']],
+                ['GB', ['reino unido', 'regne unit', 'united kingdom', 'gran bretana', 'inglaterra', 'england', 'escocia', 'scotland', 'gales', 'wales']],
+                ['IE', ['irlanda', 'ireland', 'irlande']],
+                ['MC', ['monaco']],
+                ['SM', ['san marino']],
+                ['LI', ['liechtenstein']],
+                ['GI', ['gibraltar']],
+                ['MA', ['marruecos', 'marroc', 'morocco', 'maroc']],
+                ['DK', ['dinamarca', 'denmark', 'danmark', 'danemark']],
+                ['NO', ['noruega', 'norway', 'norge', 'norvege']],
+                ['SE', ['suecia', 'sweden', 'sverige', 'suede']],
+                ['FI', ['finlandia', 'finland', 'suomi', 'finlande']],
+                ['IS', ['islandia', 'iceland', 'island']],
+                ['PL', ['polonia', 'poland', 'polska', 'pologne']],
+                ['CZ', ['republica checa', 'chequia', 'czechia', 'czech republic', 'cesko']],
+                ['SK', ['eslovaquia', 'slovakia', 'slovensko']],
+                ['HU', ['hungria', 'hongria', 'hungary', 'magyarorszag']],
+                ['SI', ['eslovenia', 'slovenia', 'slovenija']],
+                ['HR', ['croacia', 'croatia', 'hrvatska']],
+                ['GR', ['grecia', 'greece', 'grece']],
+                ['RO', ['rumania', 'romania']],
+                ['BG', ['bulgaria']],
+                ['TR', ['turquia', 'turkey', 'turkiye']],
+                ['US', ['estados unidos', 'united states', 'eeuu', 'usa']],
+                ['CA', ['canada']],
+                ['MX', ['mexico', 'mejico']],
+                ['AR', ['argentina']],
+                ['CL', ['chile']],
+                ['JP', ['japon', 'japan']]
+            ];
+
+            function matchCountryNameExact(segment) {
+                var norm = stripAccents(segment).replace(/[0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+                if (!norm) return '';
+                for (var i = 0; i < COUNTRY_NAME_ALIASES.length; i++) {
+                    var code = COUNTRY_NAME_ALIASES[i][0];
+                    var names = COUNTRY_NAME_ALIASES[i][1];
+                    for (var j = 0; j < names.length; j++) {
+                        var nm = names[j];
+                        if (norm === nm) return code;
+                        var re = new RegExp('(^|[^a-z])' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])');
+                        if (re.test(norm)) return code;
+                    }
+                }
+                return '';
+            }
+
+            function detectCountryCodeFromAddressText(address, group) {
+                if (address) {
+                    var parts = String(address).split(/[\r\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+                    for (var i = parts.length - 1; i >= Math.max(0, parts.length - 2); i--) {
+                        var found = matchCountryNameExact(parts[i]);
+                        if (found) return found;
+                    }
+                }
+                if (group) {
+                    var gFound = matchCountryNameExact(group);
+                    if (gFound) return gFound;
+                }
+                return '';
+            }
+
+            var PYRENEES_BORDER = [
+                [43.38, -1.79], [43.16, -1.25], [42.87, -0.60], [42.73, 0.25], [42.85, 0.82],
+                [42.65, 1.41], [42.43, 1.41], [42.43, 1.79], [42.45, 2.00], [42.36, 2.55], [42.44, 3.17]
+            ];
+
+            var COUNTRY_POLYGONS = [
+                ['AD', [[42.656, 1.41], [42.656, 1.787], [42.428, 1.787], [42.428, 1.41]]],
+                ['MC', [[43.755, 7.405], [43.755, 7.445], [43.722, 7.445], [43.722, 7.405]]],
+                ['GI', [[36.16, -5.37], [36.16, -5.33], [36.10, -5.33], [36.10, -5.37]]],
+                ['SM', [[43.995, 12.40], [43.995, 12.52], [43.89, 12.52], [43.89, 12.40]]],
+                ['LI', [[47.27, 9.47], [47.27, 9.64], [47.04, 9.64], [47.04, 9.47]]],
+                ['LU', [[50.19, 5.73], [50.19, 6.53], [49.44, 6.53], [49.44, 5.73]]],
+                ['PT', [[42.15, -8.90], [41.85, -8.20], [41.95, -6.50], [41.00, -6.80], [40.25, -6.85], [39.65, -7.50], [38.90, -6.95], [38.10, -6.95], [37.18, -7.40], [36.95, -8.00], [37.00, -9.05], [38.75, -9.55], [41.15, -8.85]]],
+                ['PT', [[39.8, -31.5], [39.8, -24.8], [36.8, -24.8], [36.8, -31.5]]],
+                ['PT', [[33.2, -17.4], [33.2, -16.2], [32.5, -16.2], [32.5, -17.4]]],
+                ['ES', [[43.80, -9.35]].concat(PYRENEES_BORDER, [[42.32, 3.35], [41.35, 2.25], [40.65, 0.90], [38.70, 0.25], [37.55, -0.65], [36.70, -2.10], [36.00, -5.60], [37.15, -7.39], [38.10, -6.96], [38.90, -6.96], [39.65, -7.51], [40.25, -6.86], [41.00, -6.81], [41.95, -6.51], [41.85, -8.21], [42.15, -8.91], [42.90, -9.35]])],
+                ['ES', [[40.15, 1.15], [40.15, 4.40], [38.60, 4.40], [38.60, 1.15]]],
+                ['ES', [[29.50, -18.25], [29.50, -13.30], [27.55, -13.30], [27.55, -18.25]]],
+                ['ES', [[35.92, -5.39], [35.92, -5.27], [35.86, -5.27], [35.86, -5.39]]],
+                ['ES', [[35.33, -2.98], [35.33, -2.91], [35.26, -2.91], [35.26, -2.98]]],
+                ['CH', [[47.82, 8.55], [47.55, 9.60], [46.90, 10.50], [46.20, 10.15], [45.82, 9.00], [45.92, 7.10], [46.15, 5.95], [46.50, 6.05], [47.45, 7.00], [47.60, 7.60]]],
+                ['BE', [[51.51, 3.30], [51.51, 5.95], [50.76, 6.15], [50.18, 6.15], [49.49, 5.82], [49.70, 4.85], [50.40, 3.60], [50.80, 2.54], [51.15, 2.54]]],
+                ['NL', [[53.55, 4.65], [53.55, 7.22], [51.85, 7.10], [50.75, 6.05], [50.75, 5.65], [51.45, 5.20], [51.35, 3.35], [52.95, 4.65]]],
+                ['FR', [[51.10, 2.54], [50.80, 2.53], [50.40, 3.59], [49.70, 4.84], [49.49, 5.81], [49.43, 6.37], [49.00, 8.23], [47.60, 7.59], [47.45, 6.99], [46.50, 6.04], [46.15, 5.94], [45.90, 7.05], [45.10, 6.80], [44.20, 7.60], [43.75, 7.50], [43.20, 5.40], [43.30, 3.50]].concat(PYRENEES_BORDER.slice().reverse(), [[46.00, -1.50], [48.45, -4.85], [49.75, -1.95], [50.95, 1.55]])],
+                ['FR', [[43.05, 8.50], [43.05, 9.60], [41.32, 9.60], [41.32, 8.50]]],
+                ['AT', [[49.02, 14.95], [48.80, 17.16], [46.85, 16.30], [46.37, 13.70], [46.65, 12.15], [46.85, 10.48], [47.55, 9.53], [47.65, 12.95], [48.60, 13.50]]],
+                ['IT', [[47.09, 12.15], [46.64, 13.72], [45.65, 13.90], [44.50, 12.40], [42.40, 14.30], [41.90, 16.20], [40.10, 18.55], [37.90, 16.20], [37.90, 15.60], [40.00, 15.00], [41.20, 13.00], [42.90, 10.20], [44.40, 8.90], [43.76, 7.52], [44.21, 7.61], [45.11, 6.81], [45.91, 7.06], [45.83, 9.01], [46.21, 10.16], [46.86, 10.50]]],
+                ['IT', [[38.35, 12.40], [38.35, 15.70], [36.60, 15.70], [36.60, 12.40]]],
+                ['IT', [[41.30, 8.10], [41.30, 9.90], [38.80, 9.90], [38.80, 8.10]]],
+                ['DE', [[55.06, 8.30], [54.50, 14.30], [50.85, 15.05], [48.80, 13.85], [47.60, 12.98], [47.27, 10.20], [47.56, 9.55], [47.59, 7.58], [49.01, 8.22], [49.44, 6.38], [50.19, 6.16], [50.76, 6.06], [51.86, 7.11], [53.60, 7.15]]],
+                ['IE', [[55.45, -10.60], [55.45, -7.15], [54.10, -6.10], [52.10, -6.00], [51.35, -10.60]]],
+                ['GB', [[58.75, -7.80], [60.90, -0.70], [52.70, 1.85], [50.00, 1.50], [49.90, -5.80], [54.00, -5.50], [55.30, -8.20]]],
+                ['DK', [[57.80, 8.05], [57.80, 12.75], [54.55, 12.75], [54.80, 8.05]]],
+                ['NO', [[71.20, 4.50], [71.20, 31.20], [68.00, 18.00], [61.50, 12.20], [58.95, 11.45], [57.90, 6.50], [62.50, 4.50]]],
+                ['SE', [[69.10, 18.00], [69.10, 24.20], [65.70, 24.20], [55.30, 14.50], [55.30, 12.60], [58.95, 11.10], [61.50, 12.25]]],
+                ['FI', [[70.10, 20.50], [70.10, 31.60], [59.80, 31.60], [59.80, 20.50]]],
+                ['CZ', [[51.06, 12.09], [50.85, 15.05], [50.25, 18.86], [48.60, 16.95], [48.55, 14.30], [49.00, 13.50]]],
+                ['PL', [[54.85, 14.12], [54.50, 24.15], [49.00, 24.15], [49.40, 18.85], [50.85, 15.05]]],
+                ['SI', [[46.88, 13.38], [46.88, 16.60], [45.42, 16.60], [45.42, 13.38]]],
+                ['HR', [[46.55, 13.45], [46.55, 19.45], [42.38, 19.45], [42.38, 13.45]]],
+                ['GR', [[41.75, 19.35], [41.75, 28.30], [34.80, 28.30], [34.80, 19.35]]],
+                ['MA', [[35.95, -5.85], [35.25, -2.10], [32.00, -1.10], [27.60, -8.65], [27.60, -13.20], [30.40, -10.10], [33.60, -7.70]]]
+            ];
+
+            function pointInPoly(lat, lng, poly) {
+                var inside = false;
+                for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                    var yi = poly[i][0], xi = poly[i][1];
+                    var yj = poly[j][0], xj = poly[j][1];
+                    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi)) {
+                        inside = !inside;
+                    }
+                }
+                return inside;
+            }
+
+            function detectCountryCodeFromCoords(lat, lng) {
+                var nLat = Number(lat), nLng = Number(lng);
+                if (isNaN(nLat) || isNaN(nLng)) return '';
+                for (var i = 0; i < COUNTRY_POLYGONS.length; i++) {
+                    if (pointInPoly(nLat, nLng, COUNTRY_POLYGONS[i][1])) return COUNTRY_POLYGONS[i][0];
+                }
+                return '';
+            }
+
+            function getPlaceCountryCode(place) {
+                if (!place) return '';
+                var stored = normalizeCountryCode(place.countryCode);
+                if (stored) return stored;
+                var fromText = detectCountryCodeFromAddressText(place.address, place.group);
+                if (fromText) return fromText;
+                return detectCountryCodeFromCoords(place.lat, place.lng);
+            }
+
+            function renderVisitedCountriesFlags() {
+                var container = $('visitedCountriesFlags');
+                if (!container) return;
+                var counts = {};
+                savedPlaces.forEach(function (p) {
+                    var cc = getPlaceCountryCode(p);
+                    if (cc) counts[cc] = (counts[cc] || 0) + 1;
+                });
+                var codes = Object.keys(counts).sort(function (a, b) {
+                    if (counts[b] !== counts[a]) return counts[b] - counts[a];
+                    return a.localeCompare(b);
+                });
+                if (!codes.length) {
+                    container.innerHTML = '';
+                    container.classList.add('hidden');
+                    return;
+                }
+                container.innerHTML = codes.map(function (cc) {
+                    var flag = countryCodeToFlag(cc);
+                    var label = (COUNTRY_NAMES_ES[cc] || cc) + ' (' + counts[cc] + ')';
+                    return '<span title="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' + flag + '</span>';
+                }).join('');
+                container.classList.remove('hidden');
+            }
+
             function mergeUniqueVisits(baseVisits, incomingVisits) {
                 var out = (Array.isArray(baseVisits) ? baseVisits : []).map(function (v) { return normalizeVisitItem(v, ''); }).filter(Boolean);
                 var inc = (Array.isArray(incomingVisits) ? incomingVisits : []).map(function (v) { return normalizeVisitItem(v, ''); }).filter(Boolean);
@@ -2219,6 +2444,7 @@
                     nights: (item.nights !== undefined && item.nights !== null && item.nights !== '' && !isNaN(Number(item.nights))) ? Math.max(0, Math.round(Number(item.nights))) : null,
                     creationDate: item.creationDate ? String(item.creationDate) : '',
                     address: item.address ? String(item.address) : '',
+                    countryCode: normalizeCountryCode(item.countryCode),
                     lat: Number(item.lat),
                     lng: Number(item.lng),
                     accuracy: (accNum !== null && accNum >= 0) ? accNum : null,
@@ -2516,6 +2742,7 @@
                         if (det && activeLocation.lat === lat && activeLocation.lng === lng) {
                             if (det.address) activeLocation.address = det.address;
                             if (det.group) activeLocation.group = det.group;
+                            if (det.countryCode) activeLocation.countryCode = det.countryCode;
                         }
                     }
                 });
@@ -2570,6 +2797,7 @@
                             if (det) {
                                 if (det.address) activeLocation.address = det.address;
                                 if (det.group) activeLocation.group = det.group;
+                                if (det.countryCode) activeLocation.countryCode = det.countryCode;
                             }
                         }
                     },
@@ -2616,6 +2844,7 @@
                     var data = await res.json();
                     var addrStr = null;
                     var groupStr = '';
+                    var countryCodeStr = '';
                     if (data && data.address) {
                         var a = data.address;
                         var main = a.road || a.pedestrian || a.park || a.tourism || a.amenity || a.suburb || '';
@@ -2623,10 +2852,11 @@
                         var city = a.city || a.town || a.village || a.municipality || '';
                         addrStr = [main + num, city].filter(Boolean).join(', ') || data.display_name || null;
                         groupStr = extractGroupFromAddress(a);
+                        countryCodeStr = normalizeCountryCode(a.country_code);
                     } else if (data && data.display_name) {
                         addrStr = data.display_name;
                     }
-                    return { address: addrStr, group: groupStr || null };
+                    return { address: addrStr, group: groupStr || null, countryCode: countryCodeStr || null };
                 } catch (e) {
                     return null;
                 } finally {
@@ -2844,6 +3074,7 @@
                     if (needsAddr || needsGrp) {
                         var det = await reverseGeocodeDetails(updated.lat, updated.lng);
                         if (det) {
+                            if (det.countryCode && !updated.countryCode) { updated.countryCode = det.countryCode; changed = true; }
                             if (needsAddr && det.address) {
                                 updated.address = det.address;
                                 pending.address = false;
@@ -2981,7 +3212,8 @@
                             var title = parts[0] || it.display_name;
                             var sub = parts.slice(1, 3).join(',').trim();
                             var grp = extractGroupFromAddress(it.address);
-                            return '<button type="button" class="w-full text-left px-4 py-3 hover:bg-black/5 flex items-start gap-3" data-lat="' + escapeHtml(String(it.lat)) + '" data-lng="' + escapeHtml(String(it.lon)) + '" data-name="' + escapeHtml(title) + '" data-address="' + escapeHtml(it.display_name) + '" data-group="' + escapeHtml(grp) + '">' +
+                            var cc = (it.address && it.address.country_code) ? normalizeCountryCode(it.address.country_code) : '';
+                            return '<button type="button" class="w-full text-left px-4 py-3 hover:bg-black/5 flex items-start gap-3" data-lat="' + escapeHtml(String(it.lat)) + '" data-lng="' + escapeHtml(String(it.lon)) + '" data-name="' + escapeHtml(title) + '" data-address="' + escapeHtml(it.display_name) + '" data-group="' + escapeHtml(grp) + '" data-cc="' + escapeHtml(cc) + '">' +
                                 '<span class="w-8 h-8 rounded-full bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0 mt-0.5 text-sm">📍</span>' +
                                 '<div class="min-w-0 flex-1"><div class="text-[14px] font-semibold text-gray-900 truncate">' + escapeHtml(title) + '</div><div class="text-[12px] text-gray-500 truncate">' + escapeHtml(sub || it.display_name) + '</div></div>' +
                                 '</button>';
@@ -2989,7 +3221,7 @@
                         resultsEl.querySelectorAll('button').forEach(function (btn) {
                             btn.addEventListener('click', function () {
                                 var lat = parseFloat(btn.dataset.lat), lng = parseFloat(btn.dataset.lng);
-                                activeLocation = { lat: lat, lng: lng, address: btn.dataset.address, group: btn.dataset.group || '' };
+                                activeLocation = { lat: lat, lng: lng, address: btn.dataset.address, group: btn.dataset.group || '', countryCode: btn.dataset.cc || '' };
                                 setTempMarker(lat, lng);
                                 if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                                 if ($('searchInput')) $('searchInput').value = btn.dataset.name;
@@ -3014,6 +3246,7 @@
                 var count = savedPlaces.length;
                 var totalPhotos = savedPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
                 if ($('placesCountBadge')) $('placesCountBadge').textContent = count;
+                renderVisitedCountriesFlags();
                 if ($('photosCountPill')) {
                     $('photosCountPill').textContent = '📷 ' + totalPhotos;
                     $('photosCountPill').classList.toggle('hidden', totalPhotos === 0);
@@ -3181,17 +3414,17 @@
             function hasActiveExcelFilters() {
                 return Boolean(
                     excelFilters.name || excelFilters.visits !== 'all' || excelFilters.category !== 'all' || excelFilters.hasElectricity !== 'all' ||
-                    excelFilters.group !== 'all' || excelFilters.visitDate || excelFilters.address ||
+                    excelFilters.group !== 'all' || excelFilters.visitDate || excelFilters.nights || excelFilters.address ||
                     excelFilters.notes || excelFilters.photos !== 'all' || excelFilters.coords ||
-                    excelFilters.accuracy || excelFilters.elevation || excelFilters.temperature || excelFilters.creationDate
+                    excelFilters.elevation || excelFilters.temperature
                 );
             }
 
             function clearAllExcelFilters() {
                 excelFilters = {
                     name: '', visits: 'all', category: 'all', hasElectricity: 'all', group: 'all', visitDate: '',
-                    address: '', notes: '', photos: 'all', coords: '',
-                    accuracy: '', elevation: '', temperature: '', creationDate: ''
+                    nights: '', address: '', notes: '', photos: 'all', coords: '',
+                    elevation: '', temperature: ''
                 };
                 document.querySelectorAll('[data-flt-key]').forEach(function (el) {
                     el.value = excelFilters[el.dataset.fltKey];
@@ -3225,13 +3458,12 @@
 
                 var fName = stripAccents(excelFilters.name.trim());
                 var fDate = stripAccents(excelFilters.visitDate.trim());
+                var fNights = excelFilters.nights.trim().toLowerCase();
                 var fAddr = stripAccents(excelFilters.address.trim());
                 var fNotes = stripAccents(excelFilters.notes.trim());
                 var fCoords = excelFilters.coords.trim().toLowerCase();
-                var fAcc = excelFilters.accuracy.trim().toLowerCase();
                 var fElev = excelFilters.elevation.trim().toLowerCase();
                 var fTemp = excelFilters.temperature.trim().toLowerCase().replace(',', '.');
-                var fCre = stripAccents(excelFilters.creationDate.trim());
 
                 var filtered = savedPlaces.filter(function (p) {
                     var vCount = getPlaceVisitCount(p);
@@ -3264,11 +3496,12 @@
                     var pCount = Array.isArray(p.photos) ? p.photos.length : 0;
                     if (excelFilters.photos === 'with' && pCount === 0) return false;
                     if (excelFilters.photos === 'without' && pCount > 0) return false;
-                    if (fCoords && formatCoords(p.lat, p.lng).toLowerCase().indexOf(fCoords) < 0) return false;
-                    if (fAcc) {
-                        var accTxt = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? String(Math.round(Number(p.accuracy))) : '';
-                        if (accTxt.indexOf(fAcc) < 0) return false;
+                    if (fNights) {
+                        var totalN = getPlaceTotalNights(p);
+                        var nTxt = (totalN !== null && totalN !== undefined) ? String(totalN) : '';
+                        if (nTxt.indexOf(fNights) < 0) return false;
                     }
+                    if (fCoords && formatCoords(p.lat, p.lng).toLowerCase().indexOf(fCoords) < 0) return false;
                     if (fElev) {
                         var eleTxt = (p.elevation !== null && p.elevation !== undefined) ? String(Math.round(Number(p.elevation))) : '';
                         if (eleTxt.indexOf(fElev) < 0) return false;
@@ -3277,7 +3510,6 @@
                         var tmpTxt = (p.temperature !== null && p.temperature !== undefined) ? String(Number(p.temperature)) : '';
                         if (tmpTxt.indexOf(fTemp) < 0) return false;
                     }
-                    if (fCre && stripAccents((p.creationDate || '') + ' ' + formatVisitDateEs(p.creationDate)).indexOf(fCre) < 0) return false;
                     return true;
                 });
 
@@ -3293,18 +3525,14 @@
                         case 'visitDate':
                             va = a.visitDate ? Date.parse(a.visitDate) : 0; vb = b.visitDate ? Date.parse(b.visitDate) : 0;
                             return mul * ((isNaN(va) ? 0 : va) - (isNaN(vb) ? 0 : vb));
-                        case 'creationDate':
-                            va = a.creationDate ? Date.parse(a.creationDate) : 0; vb = b.creationDate ? Date.parse(b.creationDate) : 0;
-                            return mul * ((isNaN(va) ? 0 : va) - (isNaN(vb) ? 0 : vb));
+                        case 'nights':
+                            va = getPlaceTotalNights(a); vb = getPlaceTotalNights(b);
+                            return mul * ((va !== null && va !== undefined ? va : -1) - (vb !== null && vb !== undefined ? vb : -1));
                         case 'address': return mul * (a.address || '').localeCompare(b.address || '', 'es');
                         case 'notes': return mul * (a.notes || '').localeCompare(b.notes || '', 'es');
                         case 'photos':
                             return mul * ((Array.isArray(a.photos) ? a.photos.length : 0) - (Array.isArray(b.photos) ? b.photos.length : 0));
                         case 'coords': return mul * formatCoords(a.lat, a.lng).localeCompare(formatCoords(b.lat, b.lng));
-                        case 'accuracy':
-                            va = (a.accuracy !== null && a.accuracy !== undefined) ? Number(a.accuracy) : -1;
-                            vb = (b.accuracy !== null && b.accuracy !== undefined) ? Number(b.accuracy) : -1;
-                            return mul * (va - vb);
                         case 'elevation':
                             va = (a.elevation !== null && a.elevation !== undefined) ? Number(a.elevation) : -99999;
                             vb = (b.elevation !== null && b.elevation !== undefined) ? Number(b.elevation) : -99999;
@@ -3328,7 +3556,7 @@
                 }
 
                 if (!filtered.length) {
-                    tbody.innerHTML = '<tr><td colspan="15" class="text-center py-10 px-4 bg-white">' +
+                    tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 px-4 bg-white">' +
                         '<div class="text-2xl mb-1">📋</div>' +
                         '<div class="text-[14px] font-semibold text-gray-800">' + (savedPlaces.length === 0 ? 'No hay lugares registrados todavía' : 'Ningún lugar coincide con los filtros') + '</div>' +
                         (anyFilter ? '<button type="button" id="emptyClearFiltersBtn" class="mt-2.5 px-3.5 py-1.5 rounded-xl bg-[#FF9F24] text-white text-xs font-bold active:scale-95">Quitar todos los filtros</button>' : '<p class="text-xs text-gray-500 mt-1">Pulsa "+" o "Importar" arriba para añadir lugares.</p>') +
@@ -3357,31 +3585,34 @@
                           '<span class="px-1.5 py-0.5 rounded bg-gray-900 text-white text-[10px] font-bold">📷 ' + photos.length + '</span></div>'
                         : '<span class="text-gray-400 text-[11px]">—</span>';
 
-                    var accCell = (p.accuracy !== null && p.accuracy !== undefined && p.accuracy >= 0) ? ('±' + Math.round(Number(p.accuracy)) + ' m') : '—';
+                    var totalNights = getPlaceTotalNights(p);
+                    var nightsCell = (totalNights !== null && totalNights !== undefined)
+                        ? (totalNights > 0
+                            ? '<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-blue-50 text-[#104191] border border-blue-200 text-[11px] font-bold">🌙 ' + totalNights + '</span>'
+                            : '<span class="text-gray-400 font-mono text-[11.5px]">0</span>')
+                        : '<span class="text-gray-400">—</span>';
                     var eleCell = (p.elevation !== null && p.elevation !== undefined) ? (Math.round(Number(p.elevation)) + ' m') : '—';
                     var tempCell = (p.temperature !== null && p.temperature !== undefined) ? ('🌡️ ' + formatTempEs(p.temperature)) : '—';
                     var addrSingle = (p.address || '').replace(/\r?\n/g, ', ');
                     var notesSingle = (p.notes || '').replace(/\r?\n/g, ' · ');
 
                     return '<tr data-xl-row="' + safeId + '" class="cursor-pointer">' +
-                        '<td class="whitespace-nowrap text-center"><div class="inline-flex items-center gap-1">' +
-                        '<button type="button" data-xl-map="' + safeId + '" title="Ver en mapa" class="w-7 h-7 rounded-lg bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center text-sm active:scale-90">📍</button>' +
-                        '<button type="button" data-xl-edit="' + safeId + '" title="Editar" class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-sm active:scale-90">✏️</button>' +
-                        '</div></td>' +
+                        '<td class="whitespace-nowrap text-center">' +
+                        '<button type="button" data-xl-map="' + safeId + '" title="Ir al punto en el mapa" class="w-7 h-7 rounded-lg bg-[#007AFF]/10 text-[#007AFF] inline-flex items-center justify-center text-sm active:scale-90">📍</button>' +
+                        '</td>' +
                         '<td class="font-bold text-gray-900"><div class="truncate max-w-[190px]">' + (p.pendingEnrichment ? '<span title="Pendiente de completar datos al tener cobertura" class="mr-1">⏳</span>' : '') + escapeHtml(p.name) + '</div></td>' +
                         '<td class="text-center whitespace-nowrap">' + (getPlaceVisitCount(p) > 1 ? '<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 text-[11px] font-extrabold">' + getPlaceVisitCount(p) + '</span>' : '<span class="text-gray-400 font-semibold text-[11.5px]">1</span>') + '</td>' +
                         '<td>' + catCell + '</td>' +
                         '<td class="text-center">' + elecCell + '</td>' +
                         '<td class="whitespace-nowrap">' + (p.group ? '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[11px]">' + escapeHtml(p.group) + '</span>' : '<span class="text-gray-400">—</span>') + '</td>' +
                         '<td class="whitespace-nowrap text-gray-700">' + escapeHtml(formatVisitDateEs(p.visitDate) || '—') + '</td>' +
+                        '<td class="text-center whitespace-nowrap">' + nightsCell + '</td>' +
                         '<td class="text-gray-600"><div class="truncate max-w-[205px]">' + escapeHtml(addrSingle || '—') + '</div></td>' +
                         '<td class="text-gray-600"><div class="truncate max-w-[205px]">' + escapeHtml(notesSingle || '—') + '</div></td>' +
                         '<td>' + photosCell + '</td>' +
                         '<td class="font-mono text-[11px] text-gray-500 whitespace-nowrap">' + formatCoords(p.lat, p.lng) + '</td>' +
-                        '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-gray-700">' + accCell + '</td>' +
                         '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-gray-700">' + eleCell + '</td>' +
                         '<td class="whitespace-nowrap text-right font-mono text-[11.5px] text-sky-700 font-semibold">' + tempCell + '</td>' +
-                        '<td class="whitespace-nowrap text-gray-500">' + escapeHtml(formatVisitDateEs(p.creationDate) || '—') + '</td>' +
                         '</tr>';
                 }).join('');
 
@@ -3393,12 +3624,9 @@
                         switchViewMode('map');
                         setTimeout(function () {
                             if (map) map.flyTo([p.lat, p.lng], 16, { duration: 0.85 });
-                            setTimeout(function () { openPlaceDetailSheet(p.id); }, 250);
+                            showToast('📍 ' + p.name, 1600);
                         }, 140);
                     });
-                });
-                tbody.querySelectorAll('[data-xl-edit]').forEach(function (btn) {
-                    btn.addEventListener('click', function (e) { e.stopPropagation(); openEditPlaceModal(btn.dataset.xlEdit); });
                 });
 
                 tbody.querySelectorAll('[data-xl-lb]').forEach(function (btn) {
@@ -3665,6 +3893,7 @@
                 var geoDet = rawRes[0];
                 var resolvedAddr = geoDet ? geoDet.address : null;
                 var resolvedGroup = geoDet ? geoDet.group : null;
+                if (geoDet && geoDet.countryCode) currentFormCountryCode = geoDet.countryCode;
                 var resolvedElev = rawRes[1];
                 var resolvedTemp = rawRes[2];
                 var results = [resolvedAddr, resolvedElev, resolvedTemp, resolvedGroup];
@@ -4123,6 +4352,7 @@
                 var lng = activeLocation ? activeLocation.lng : center.lng;
                 var addr = activeLocation ? activeLocation.address : '';
                 var initGroup = (activeLocation && activeLocation.group) ? String(activeLocation.group).trim() : '';
+                currentFormCountryCode = (activeLocation && activeLocation.countryCode) ? normalizeCountryCode(activeLocation.countryCode) : '';
                 var initAcc = (activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null;
                 var initAlt = (activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null;
 
@@ -4210,6 +4440,7 @@
                 selectedHasBlackWater = Boolean(p.hasBlackWater);
                 selectedHasPotableWater = Boolean(p.hasPotableWater);
                 currentFormPhotos = Array.isArray(p.photos) ? p.photos.slice() : [];
+                currentFormCountryCode = normalizeCountryCode(p.countryCode);
                 currentFormVisits = getPlaceVisits(p).map(function (v) { return Object.assign({}, v); });
                 updateFormVehicleUI();
                 renderCategorySelector();
@@ -4309,6 +4540,7 @@
                     nights: finalNights,
                     creationDate: (existing && existing.creationDate) ? existing.creationDate : new Date().toISOString(),
                     address: finalAddr,
+                    countryCode: normalizeCountryCode(currentFormCountryCode) || detectCountryCodeFromAddressText(finalAddr, finalGroup) || detectCountryCodeFromCoords(lat, lng),
                     lat: lat,
                     lng: lng,
                     accuracy: accVal,
@@ -4401,7 +4633,7 @@
                                 '</visit>';
                         }).join('\n') + '\n            </visits>'
                         : '\n            <visits></visits>';
-                    return '        <place>\n            <id>' + escapeXml(p.id) + '</id>\n            <title>' + escapeXml(p.name) + '</title>\n            <group>' + escapeXml(p.group || '') + '</group>\n            <creationDate>' + escapeXml(cDate) + '</creationDate>\n            <date>' + escapeXml(vDate) + '</date>\n            <address>' + escapeXml(p.address || '') + '</address>' + notesXml + imgsXml +
+                    return '        <place>\n            <id>' + escapeXml(p.id) + '</id>\n            <title>' + escapeXml(p.name) + '</title>\n            <group>' + escapeXml(p.group || '') + '</group>\n            <creationDate>' + escapeXml(cDate) + '</creationDate>\n            <date>' + escapeXml(vDate) + '</date>\n            <address>' + escapeXml(p.address || '') + '</address>\n            <countryCode>' + escapeXml(getPlaceCountryCode(p) || '') + '</countryCode>' + notesXml + imgsXml +
                         '\n            <mapURL>http://maps.apple.com/?ll=' + Number(p.lat).toFixed(5) + ',' + Number(p.lng).toFixed(5) + '&amp;q=' + encodeURIComponent(p.name || '') + '</mapURL>' +
                         '\n            <latitude>' + Number(p.lat).toFixed(6) + '</latitude>\n            <longitude>' + Number(p.lng).toFixed(6) + '</longitude>' +
                         '\n            <elevation>' + (p.elevation !== null && p.elevation !== undefined ? p.elevation : '') + '</elevation>' +
@@ -4901,6 +5133,7 @@
                         id: sanitizeId(getChildText(n, ['id'])),
                         name: title, group: getChildText(n, ['group']) || gTitle || '',
                         visitDate: visitDate, creationDate: creationDate, address: address || formatCoords(lat, lng),
+                        countryCode: normalizeCountryCode(getChildText(n, ['countryCode'])),
                         lat: lat, lng: lng, accuracy: (accNum !== null && accNum >= 0) ? accNum : null,
                         elevation: eRaw !== '' && !isNaN(parseFloat(eRaw)) ? parseFloat(eRaw) : null,
                         temperature: tempRawXml !== '' && !isNaN(parseFloat(tempRawXml)) ? Math.round(parseFloat(tempRawXml) * 10) / 10 : null,
@@ -4976,6 +5209,7 @@
                             priceElectricity: (topV.priceElectricity !== null && topV.priceElectricity !== undefined) ? topV.priceElectricity : ((m.priceElectricity !== null && m.priceElectricity !== undefined) ? m.priceElectricity : inc.priceElectricity),
                             creationDate: m.creationDate || inc.creationDate || '',
                             address: (!m.address || m.address === formatCoords(m.lat, m.lng)) ? (inc.address || m.address) : m.address,
+                            countryCode: normalizeCountryCode(m.countryCode) || normalizeCountryCode(inc.countryCode),
                             accuracy: (m.accuracy !== null && m.accuracy !== undefined) ? m.accuracy : inc.accuracy,
                             elevation: (m.elevation !== null && m.elevation !== undefined) ? m.elevation : inc.elevation,
                             temperature: (m.temperature !== null && m.temperature !== undefined) ? m.temperature : inc.temperature,
@@ -5292,15 +5526,19 @@
                         /* Reutilizar resultado si ya consultamos un punto muy cercano (~200 m) */
                         var cacheKey = (Math.round(lat * 500) / 500).toFixed(3) + ',' + (Math.round(lng * 500) / 500).toFixed(3);
                         var resolvedGroup = null;
+                        var resolvedCc = '';
                         if (zoneCache.has(cacheKey)) {
-                            resolvedGroup = zoneCache.get(cacheKey);
+                            var cachedZ = zoneCache.get(cacheKey);
+                            resolvedGroup = cachedZ.group;
+                            resolvedCc = cachedZ.countryCode || '';
                         } else {
                             if (madeNetworkCall) await sleepMs(1080);
                             if (cancelAutoGroupRequested || navigator.onLine === false) break;
                             madeNetworkCall = true;
                             var det = await reverseGeocodeDetails(lat, lng);
                             resolvedGroup = det && det.group ? det.group : null;
-                            if (resolvedGroup) zoneCache.set(cacheKey, resolvedGroup);
+                            resolvedCc = det && det.countryCode ? det.countryCode : '';
+                            if (resolvedGroup) zoneCache.set(cacheKey, { group: resolvedGroup, countryCode: resolvedCc });
                         }
 
                         if (resolvedGroup) {
@@ -5318,6 +5556,7 @@
                             var nextPending = fresh.pendingEnrichment ? normalizePendingEnrichment(Object.assign({}, fresh.pendingEnrichment, { group: false })) : null;
                             await storagePutPlace(Object.assign({}, fresh, {
                                 group: resolvedGroup,
+                                countryCode: resolvedCc || fresh.countryCode || '',
                                 visits: updatedVisits,
                                 pendingEnrichment: nextPending
                             }));
@@ -5436,7 +5675,7 @@
                     th.addEventListener('click', function () {
                         var col = th.dataset.sortCol;
                         if (excelSortCol === col) excelSortDir = (excelSortDir === 'asc') ? 'desc' : 'asc';
-                        else { excelSortCol = col; excelSortDir = (col === 'visitDate' || col === 'creationDate' || col === 'photos') ? 'desc' : 'asc'; }
+                        else { excelSortCol = col; excelSortDir = (col === 'visitDate' || col === 'nights' || col === 'visits' || col === 'photos') ? 'desc' : 'asc'; }
                         renderExcelTable();
                     });
                 });
