@@ -2188,7 +2188,7 @@
                     renderExcelTable();
                 } else {
                     if ($('excelTableBody')) $('excelTableBody').innerHTML = '';
-                    if (map) setTimeout(function () { try { map.invalidateSize(); } catch (e) {} }, 120);
+                    if (map) setTimeout(function () { try { map.invalidateSize(); renderVisitedCountriesFlags(); scheduleMapLabelsUpdate(40); } catch (e) {} }, 120);
                 }
             }
 
@@ -2774,20 +2774,44 @@
             function renderVisitedCountriesFlags() {
                 var container = $('visitedCountriesFlags');
                 if (!container) return;
+                var bounds = null;
+                if (map && typeof map.getBounds === 'function') {
+                    try {
+                        var b = map.getBounds();
+                        if (b && typeof b.isValid === 'function' && b.isValid()) bounds = b;
+                    } catch (e) {}
+                }
                 var counts = {};
-                savedPlaces.forEach(function (p) {
-                    var cc = getPlaceCountryCode(p);
-                    if (cc) counts[cc] = (counts[cc] || 0) + 1;
-                });
+                if (bounds) {
+                    savedPlaces.forEach(function (p) {
+                        var lat = Number(p.lat), lng = Number(p.lng);
+                        if (isNaN(lat) || isNaN(lng)) return;
+                        if (!bounds.contains([lat, lng])) return;
+                        var cc = getPlaceCountryCode(p);
+                        if (cc) counts[cc] = (counts[cc] || 0) + 1;
+                    });
+                }
                 var codes = Object.keys(counts).sort(function (a, b) {
                     if (counts[b] !== counts[a]) return counts[b] - counts[a];
                     return a.localeCompare(b);
                 });
                 if (!codes.length) {
                     container.innerHTML = '';
+                    container.dataset.flagsSig = '';
                     container.classList.add('hidden');
+                    var tip = $('flagCountryTooltip');
+                    if (tip) {
+                        tip.classList.remove('opacity-100', 'translate-y-0');
+                        tip.classList.add('opacity-0', 'translate-y-1.5');
+                    }
                     return;
                 }
+                var flagsSig = codes.map(function (cc) { return cc + ':' + counts[cc]; }).join('|');
+                if (container.dataset.flagsSig === flagsSig) {
+                    container.classList.remove('hidden');
+                    return;
+                }
+                container.dataset.flagsSig = flagsSig;
                 container.innerHTML = codes.map(function (cc) {
                     var flag = countryCodeToFlag(cc);
                     var name = getCountryDisplayName(cc);
@@ -3134,6 +3158,7 @@
                 }
 
                 map.on('zoomend', function () {
+                    renderVisitedCountriesFlags();
                     scheduleMapLabelsUpdate(60);
                 });
 
@@ -3143,6 +3168,7 @@
                         localStorage.setItem(LAST_VIEW_KEY, JSON.stringify({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }));
                     } catch (e) {}
                     if (!usingMarkerCluster) renderFallbackClusters();
+                    renderVisitedCountriesFlags();
                     scheduleMapLabelsUpdate(40);
                 });
 
@@ -3163,7 +3189,7 @@
                     }
                 });
 
-                window.addEventListener('resize', function () { if (map) map.invalidateSize(); });
+                window.addEventListener('resize', function () { if (map) { map.invalidateSize(); renderVisitedCountriesFlags(); } });
             }
 
             function setUserMarker(lat, lng) {
@@ -6772,7 +6798,7 @@
                     try {
                         var sp = $('splashScreen');
                         if (sp) { sp.classList.add('splash-hidden'); sp.style.display = 'none'; }
-                        if (map) map.invalidateSize();
+                        if (map) { map.invalidateSize(); renderVisitedCountriesFlags(); scheduleMapLabelsUpdate(40); }
                     } catch (e) {}
                 }, 2000);
 
