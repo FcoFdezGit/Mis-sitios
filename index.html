@@ -1195,7 +1195,7 @@
                 <div id="layerMenu" class="hidden pointer-events-auto ios-glass rounded-2xl p-2 mb-1 w-44 shadow-xl flex flex-col gap-1">
                     <div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Tipo de mapa</div>
                     <button type="button" data-layer="osm" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
-                        <span class="flex items-center gap-2"><span>🗺️</span><span>Mapa (OSM)</span></span>
+                        <span class="flex items-center gap-2"><span>🗺️</span><span>Mapa (Carto)</span></span>
                         <span class="layer-check text-[#007AFF] font-bold">✓</span>
                     </button>
                     <button type="button" data-layer="esri_streets" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
@@ -1953,7 +1953,7 @@
             var FALLBACK_COORDS = { lat: 40.4168, lng: -3.7038, zoom: 6 };
 
             var MAP_LAYERS = {
-                osm: { name: 'Mapa (OSM)', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap', maxZoom: 19 },
+                osm: { name: 'Mapa (Carto)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 20 },
                 esri_streets: { name: 'Calles (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
                 esri_satellite: { name: 'Satélite (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri World Imagery', maxZoom: 19 }
             };
@@ -3081,12 +3081,22 @@
             }
 
             /* 8. MAPA LEAFLET Y GEOLOCALIZACIÓN */
+            function createTileLayerForConfig(cfg, extraOpts) {
+                var opts = Object.assign({
+                    maxZoom: cfg.maxZoom,
+                    attribution: cfg.attribution || '',
+                    crossOrigin: true
+                }, extraOpts || {});
+                if (cfg.subdomains) opts.subdomains = cfg.subdomains;
+                return L.tileLayer(cfg.url, opts);
+            }
+
             function setMapLayer(key) {
                 if (!map || typeof L === 'undefined') return;
                 var cfg = MAP_LAYERS[key] || MAP_LAYERS.osm;
                 activeLayerKey = key;
                 if (activeTileLayer) map.removeLayer(activeTileLayer);
-                activeTileLayer = L.tileLayer(cfg.url, { maxZoom: cfg.maxZoom, attribution: cfg.attribution, crossOrigin: true }).addTo(map);
+                activeTileLayer = createTileLayerForConfig(cfg).addTo(map);
                 try { localStorage.setItem(LAYER_KEY, key); } catch (e) {}
                 var menu = $('layerMenu');
                 if (menu) {
@@ -4433,7 +4443,7 @@
                 var cfg = MAP_LAYERS[key] || MAP_LAYERS.osm;
                 formMapLayerKey = key;
                 if (formMapTileLayer) formMap.removeLayer(formMapTileLayer);
-                formMapTileLayer = L.tileLayer(cfg.url, { maxZoom: cfg.maxZoom, crossOrigin: true }).addTo(formMap);
+                formMapTileLayer = createTileLayerForConfig(cfg).addTo(formMap);
                 var isSat = key === 'esri_satellite';
                 if ($('formMapLayerIcon')) $('formMapLayerIcon').textContent = isSat ? '🗺️' : '🛰️';
                 if ($('formMapLayerText')) $('formMapLayerText').textContent = isSat ? 'Mapa' : 'Satélite';

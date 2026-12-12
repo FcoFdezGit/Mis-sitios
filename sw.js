@@ -1,7 +1,7 @@
 /* Service Worker para Mis sitios - Modo Offline (GitHub Pages + iOS Safari PWA) */
-const SHELL_CACHE = 'mis-sitios-shell-v7';
+const SHELL_CACHE = 'mis-sitios-shell-v8';
 const CDN_CACHE = 'mis-sitios-cdn-v5';
-const TILES_CACHE = 'mis-sitios-tiles-v5';
+const TILES_CACHE = 'mis-sitios-tiles-v6';
 const MAX_CACHED_TILES = 400;
 
 const APP_SHELL_URLS = [
@@ -27,6 +27,7 @@ const CDN_HOSTS = [
 
 const TILE_HOSTS = [
     'tile.openstreetmap.org',
+    'basemaps.cartocdn.com',
     'server.arcgisonline.com'
 ];
 
