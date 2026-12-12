@@ -1199,7 +1199,7 @@
                         <span class="layer-check text-[#007AFF] font-bold">✓</span>
                     </button>
                     <button type="button" data-layer="esri_streets" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
-                        <span class="flex items-center gap-2"><span>🗺️</span><span>Mapa (Carto)</span></span>
+                        <span class="flex items-center gap-2"><span>🗺️</span><span>Topográfico (Esri)</span></span>
                         <span class="layer-check hidden text-[#007AFF] font-bold">✓</span>
                     </button>
                     <button type="button" data-layer="esri_satellite" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
@@ -1954,7 +1954,7 @@
 
             var MAP_LAYERS = {
                 osm: { name: 'Calles (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
-                esri_streets: { name: 'Mapa (Carto)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 20 },
+                esri_streets: { name: 'Topográfico (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
                 esri_satellite: { name: 'Satélite (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri World Imagery', maxZoom: 19 }
             };
 

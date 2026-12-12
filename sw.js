@@ -1,7 +1,7 @@
 /* Service Worker para Mis sitios - Modo Offline (GitHub Pages + iOS Safari PWA) */
-const SHELL_CACHE = 'mis-sitios-shell-v9';
+const SHELL_CACHE = 'mis-sitios-shell-v10';
 const CDN_CACHE = 'mis-sitios-cdn-v5';
-const TILES_CACHE = 'mis-sitios-tiles-v7';
+const TILES_CACHE = 'mis-sitios-tiles-v8';
 const MAX_CACHED_TILES = 400;
 
 const APP_SHELL_URLS = [
