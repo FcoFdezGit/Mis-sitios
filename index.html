@@ -261,6 +261,11 @@
             border-color: rgba(110, 231, 183, 0.55);
             color: #ECFDF5;
         }
+        .vehicle-indicator-btn.mode-pending {
+            background: rgba(245, 158, 11, 0.30);
+            border-color: rgba(253, 224, 71, 0.65);
+            color: #FEF3C7;
+        }
 
         .hamburger-btn {
             width: 34px;
@@ -787,6 +792,15 @@
         .cluster-car-lg .place-cluster-core { background: linear-gradient(135deg, #14B8A6, #0F766E); font-size: 14.5px; }
         .cluster-car-xl { background: rgba(6, 78, 59, 0.28); }
         .cluster-car-xl .place-cluster-core { background: linear-gradient(135deg, #047857, #064E3B); border-color: #6EE7B7; font-size: 15.5px; }
+        /* Pendientes de visitar: gama ámbar / dorado */
+        .cluster-pending-sm { background: rgba(245, 158, 11, 0.25); }
+        .cluster-pending-sm .place-cluster-core { background: linear-gradient(135deg, #FBBF24, #D97706); font-size: 13px; }
+        .cluster-pending-md { background: rgba(217, 119, 6, 0.27); }
+        .cluster-pending-md .place-cluster-core { background: linear-gradient(135deg, #F59E0B, #B45309); font-size: 13.5px; }
+        .cluster-pending-lg { background: rgba(180, 83, 9, 0.28); }
+        .cluster-pending-lg .place-cluster-core { background: linear-gradient(135deg, #EA580C, #9A3412); font-size: 14.5px; }
+        .cluster-pending-xl { background: rgba(120, 53, 15, 0.30); }
+        .cluster-pending-xl .place-cluster-core { background: linear-gradient(135deg, #92400E, #451A03); border-color: #FDE047; font-size: 15.5px; }
 
         /* ==================== MINI MAPA SELECTOR EN FORMULARIO ==================== */
         .form-minimap-wrap {
@@ -1105,6 +1119,26 @@
         <!-- Menú desplegable de la cabecera -->
         <div id="headerMenuBackdrop"></div>
         <div id="headerDropdownMenu" class="ios-glass" role="menu" aria-label="Menú principal">
+            <div id="menuCloudSection" class="hidden flex-col gap-1 pb-1">
+                <div class="px-2.5 pt-1 pb-0.5 flex items-center justify-between gap-2">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Sesión nube</span>
+                    <span id="menuCloudRoleBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Admin</span>
+                </div>
+                <div id="menuCloudUserLabel" class="px-3 py-1 text-[13px] font-bold text-gray-900 truncate">👤 —</div>
+                <button id="menuCloudSyncBtn" type="button" role="menuitem" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold text-[#007AFF] hover:bg-[#007AFF]/10 active:scale-[0.98] transition-all">
+                    <span class="flex items-center gap-2"><span class="text-base">☁️</span><span>Sincronizar ahora</span></span>
+                    <span id="menuCloudQueueBadge" class="hidden text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+                </button>
+                <button id="menuChangePasswordBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold text-gray-700 hover:bg-black/5 active:scale-[0.98] transition-all">
+                    <span class="text-base">🔑</span>
+                    <span>Cambiar contraseña</span>
+                </button>
+                <button id="menuLogoutBtn" type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-semibold text-[#FF3B30] hover:bg-red-50 active:scale-[0.98] transition-all">
+                    <span class="text-base">🚪</span>
+                    <span>Cerrar sesión</span>
+                </button>
+                <div class="my-1 border-t border-gray-200/80"></div>
+            </div>
             <div class="px-2.5 pt-1 pb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Vehículo activo</div>
             <button id="menuSelectAcBtn" type="button" role="menuitem" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-gray-800 hover:bg-black/5 active:scale-[0.98] transition-all">
                 <span class="flex items-center gap-2"><span class="text-base">🚐</span><span>Autocaravana</span></span>
@@ -1118,6 +1152,13 @@
                 <span class="flex items-center gap-1.5">
                     <span id="menuCarCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
                     <span id="menuCarCheck" class="hidden text-emerald-600 font-bold">✓</span>
+                </span>
+            </button>
+            <button id="menuSelectPendingBtn" type="button" role="menuitem" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13.5px] font-semibold text-gray-800 hover:bg-black/5 active:scale-[0.98] transition-all">
+                <span class="flex items-center gap-2"><span class="text-base">📌</span><span>Pendientes de visitar</span></span>
+                <span class="flex items-center gap-1.5">
+                    <span id="menuPendingVisitCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+                    <span id="menuPendingVisitCheck" class="hidden text-amber-600 font-bold">✓</span>
                 </span>
             </button>
             <div class="my-1 border-t border-gray-200/80"></div>
@@ -1469,10 +1510,11 @@
 
                 <!-- Solo visible al editar un registro existente -->
                 <div id="formVehicleSection" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Tipo de vehículo</span>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="formVehicleAcBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95">🚐 Autocaravana</button>
-                        <button type="button" id="formVehicleCarBtn" class="py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95">🚗 Coche</button>
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Tipo de registro / vehículo</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" id="formVehicleAcBtn" class="py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95">🚐 Autocaravana</button>
+                        <button type="button" id="formVehicleCarBtn" class="py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95">🚗 Coche</button>
+                        <button type="button" id="formVehiclePendingBtn" class="py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95">📌 Pendiente</button>
                     </div>
                 </div>
 
@@ -1616,7 +1658,7 @@
                 </div>
 
                 <div class="bg-gray-200/70 p-1 rounded-xl grid grid-cols-2 gap-1">
-                    <button type="button" id="tabImportFileBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold bg-white text-gray-900 shadow-sm">📂 Archivos (2 tipos)</button>
+                    <button type="button" id="tabImportFileBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold bg-white text-gray-900 shadow-sm">📂 Archivos (3 tipos)</button>
                     <button type="button" id="tabImportPasteBtn" class="py-1.5 rounded-lg text-[12.5px] font-semibold text-gray-600">📋 Pegar XML / GPX</button>
                 </div>
 
@@ -1656,14 +1698,33 @@
                         </label>
                         <input id="importCarFileInput" type="file" multiple class="hidden" />
                     </div>
+
+                    <!-- Archivo 3: Pendientes de visitar -->
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl shrink-0">📌</div>
+                                <div>
+                                    <h3 class="text-[14.5px] font-bold text-gray-900 leading-tight">Pendientes de visitar</h3>
+                                    <p class="text-[11.5px] text-gray-500">Compatible con .mpgroup, .xml y .gpx</p>
+                                </div>
+                            </div>
+                            <span id="importPendingCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">0 sitios</span>
+                        </div>
+                        <label for="importPendingFileInput" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-amber-600 text-white font-semibold text-[13.5px] shadow-sm active:scale-95 cursor-pointer">
+                            <span>📌</span><span>Cargar archivo Pendientes</span>
+                        </label>
+                        <input id="importPendingFileInput" type="file" multiple class="hidden" />
+                    </div>
                 </div>
 
                 <div id="importPasteSection" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-gray-200/60 space-y-3">
                     <div>
                         <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1.5">Destino del texto pegado</span>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" data-paste-vehicle="autocaravana" class="paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-[12.5px] font-bold">🚐 Autocaravana</button>
-                            <button type="button" data-paste-vehicle="coche" class="paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12.5px] font-bold">🚗 Coche</button>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-paste-vehicle="autocaravana" class="paste-vehicle-btn py-2 px-2 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-[12px] font-bold">🚐 Autocaravana</button>
+                            <button type="button" data-paste-vehicle="coche" class="paste-vehicle-btn py-2 px-2 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12px] font-bold">🚗 Coche</button>
+                            <button type="button" data-paste-vehicle="pendiente" class="paste-vehicle-btn py-2 px-2 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12px] font-bold">📌 Pendientes</button>
                         </div>
                     </div>
                     <label for="importPasteTextarea" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Pega el contenido XML (&lt;mpGroup&gt;) o GPX</label>
@@ -1743,6 +1804,35 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Bloque Exportar Pendientes de visitar -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200/80 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl shrink-0">📌</div>
+                            <div>
+                                <h3 class="text-[15px] font-bold text-gray-900 leading-tight">Pendientes de visitar</h3>
+                                <p id="exportPendingMeta" class="text-[11.5px] text-gray-500">0 sitios · 0 fotos · 0 KB</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">XML MyPlaces (con fotos)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadPendingXmlBtn" class="flex-1 py-2 px-3 rounded-xl bg-amber-600 text-white text-[12.5px] font-semibold active:scale-95">Descargar .xml</button>
+                            <button type="button" id="sharePendingXmlBtn" class="hidden py-2 px-3 rounded-xl bg-amber-50 text-amber-700 text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyPendingXmlBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
+                    </div>
+                    <div class="space-y-2 pt-1 border-t border-gray-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">GPX (.gpx agrupado)</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="downloadPendingGpxBtn" class="flex-1 py-2 px-3 rounded-xl bg-orange-700 text-white text-[12.5px] font-semibold active:scale-95">Descargar .gpx</button>
+                            <button type="button" id="sharePendingGpxBtn" class="hidden py-2 px-3 rounded-xl bg-orange-50 text-orange-800 text-[12.5px] font-semibold active:scale-95">Compartir</button>
+                            <button type="button" id="copyPendingGpxBtn" class="py-2 px-3 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-semibold active:scale-95">Copiar</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1776,6 +1866,17 @@
                         <div class="min-w-0">
                             <div class="text-[14.5px] font-bold text-gray-900">Borrar Coche</div>
                             <div id="deleteCarSubtext" class="text-[12px] text-gray-500">0 sitios guardados</div>
+                        </div>
+                    </div>
+                    <span class="text-[#FF3B30] font-bold text-xs px-2.5 py-1 rounded-lg bg-red-50 shrink-0">Borrar</span>
+                </button>
+
+                <button type="button" id="deletePendingRecordsBtn" class="w-full bg-white rounded-2xl p-4 shadow-sm border border-amber-200/80 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform text-left">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl shrink-0">📌</div>
+                        <div class="min-w-0">
+                            <div class="text-[14.5px] font-bold text-gray-900">Borrar Pendientes de visitar</div>
+                            <div id="deletePendingSubtext" class="text-[12px] text-gray-500">0 sitios guardados</div>
                         </div>
                     </div>
                     <span class="text-[#FF3B30] font-bold text-xs px-2.5 py-1 rounded-lg bg-red-50 shrink-0">Borrar</span>
@@ -1882,6 +1983,68 @@
         <p id="lightboxCaption" class="text-white/80 text-xs mt-3 text-center max-w-md"></p>
     </div>
 
+    <!-- ==================== MODAL DE INICIO DE SESIÓN (NUBE PHP + SQLITE) ==================== -->
+    <div id="loginModal" class="center-overlay z-[2500]">
+        <div class="absolute inset-0 bg-[#0b2545]/90 backdrop-blur-md"></div>
+        <div class="relative bg-white rounded-3xl w-full max-w-[340px] p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-[#a8e600] to-[#00c4ff] shadow-md mb-2.5">
+                    <img id="loginLogoImg" src="" alt="Salidas en Autocaravana" class="w-full h-full rounded-full object-cover bg-[#0b2545]" />
+                </div>
+                <h2 class="text-[20px] font-extrabold text-gray-900 leading-tight">Mis sitios</h2>
+                <p class="text-[12.5px] text-gray-500 mt-0.5">Inicia sesión para sincronizar tus lugares</p>
+            </div>
+            <form id="loginForm" class="space-y-3">
+                <div class="bg-gray-100/90 rounded-2xl px-3.5 py-2.5 border border-gray-200/80 focus-within:border-[#007AFF] focus-within:bg-white transition-colors">
+                    <label for="loginUsernameInput" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Usuario</label>
+                    <input id="loginUsernameInput" type="text" autocomplete="username" required placeholder="admin o usuario" class="w-full text-[15px] text-gray-900 bg-transparent outline-none mt-0.5" />
+                </div>
+                <div class="bg-gray-100/90 rounded-2xl px-3.5 py-2.5 border border-gray-200/80 focus-within:border-[#007AFF] focus-within:bg-white transition-colors">
+                    <label for="loginPasswordInput" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Contraseña</label>
+                    <input id="loginPasswordInput" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full text-[15px] text-gray-900 bg-transparent outline-none mt-0.5" />
+                </div>
+                <div id="loginErrorBox" class="hidden rounded-xl px-3 py-2 bg-red-50 border border-red-200 text-[#FF3B30] text-[12px] font-semibold text-center"></div>
+                <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform">
+                    Entrar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CAMBIAR CONTRASEÑA ==================== -->
+    <div id="passwordModal" class="modal-overlay z-[1700]">
+        <div id="passwordBackdrop" class="sheet-backdrop"></div>
+        <div class="sheet-panel max-h-[85dvh]">
+            <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
+            <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
+                <h2 class="text-[17.5px] font-bold text-gray-900">Cambiar contraseña</h2>
+                <button type="button" id="closePasswordModalBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90">✕</button>
+            </div>
+            <form id="passwordForm" class="p-4 space-y-3 overflow-y-auto safe-sheet-bottom">
+                <div id="pwdTargetUserWrap" class="hidden bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/60">
+                    <label for="pwdTargetUserSelect" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Cuenta a modificar</label>
+                    <select id="pwdTargetUserSelect" class="w-full text-[14.5px] font-semibold text-gray-900 bg-transparent outline-none"></select>
+                </div>
+                <div id="pwdCurrentWrap" class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/60">
+                    <label for="pwdCurrentInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Contraseña actual</label>
+                    <input id="pwdCurrentInput" type="password" autocomplete="current-password" placeholder="Tu contraseña actual" class="w-full text-[15px] text-gray-900 bg-transparent outline-none" />
+                </div>
+                <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/60">
+                    <label for="pwdNewInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Nueva contraseña (mín. 6 caracteres)</label>
+                    <input id="pwdNewInput" type="password" autocomplete="new-password" required minlength="6" placeholder="Nueva contraseña" class="w-full text-[15px] text-gray-900 bg-transparent outline-none" />
+                </div>
+                <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/60">
+                    <label for="pwdConfirmInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Confirmar nueva contraseña</label>
+                    <input id="pwdConfirmInput" type="password" autocomplete="new-password" required minlength="6" placeholder="Repite la nueva contraseña" class="w-full text-[15px] text-gray-900 bg-transparent outline-none" />
+                </div>
+                <div id="pwdStatusBox" class="hidden rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold"></div>
+                <button id="pwdSubmitBtn" type="submit" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md active:scale-[0.98] transition-transform">
+                    Guardar contraseña
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== DIÁLOGO DE CONFIRMACIÓN ESTILO iOS ==================== -->
     <div id="confirmModal" class="center-overlay z-[2100]">
         <div class="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px]"></div>
@@ -1951,6 +2114,15 @@
             var LAST_VIEW_KEY = 'mis_lugares_last_view_v1';
             var VEHICLE_KEY = 'mis_lugares_vehicle_v1';
             var FALLBACK_COORDS = { lat: 40.4168, lng: -3.7038, zoom: 6 };
+            var API_ENDPOINT = './api.php';
+            var AUTH_TOKEN_KEY = 'mis_sitios_auth_token_v1';
+            var AUTH_USER_KEY = 'mis_sitios_auth_user_v1';
+            var SYNC_QUEUE_KEY = 'mis_sitios_sync_queue_v1';
+            var cloudEnabled = false;
+            var authToken = '';
+            var currentUser = null;
+            var cloudUsersList = [];
+            var isCloudSyncing = false;
 
             var MAP_LAYERS = {
                 osm: { name: 'Calles (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
@@ -2019,7 +2191,9 @@
             var activeVehicle = (function () {
                 try {
                     var v = localStorage.getItem(VEHICLE_KEY);
-                    return v === 'coche' ? 'coche' : 'autocaravana';
+                    if (v === 'coche') return 'coche';
+                    if (v === 'pendiente') return 'pendiente';
+                    return 'autocaravana';
                 } catch (e) { return 'autocaravana'; }
             })();
             var selectedFormVehicle = activeVehicle;
@@ -2062,15 +2236,22 @@
             function normalizeVehicleType(raw) {
                 var v = String(raw || '').toLowerCase().trim();
                 if (v === 'coche' || v === 'car' || v === 'auto' || v === 'turismo') return 'coche';
+                if (v === 'pendiente' || v === 'pendientes' || v === 'pending' || v === 'por_visitar' || v === 'por visitar') return 'pendiente';
                 return 'autocaravana';
             }
 
             function getVehicleLabel(v) {
-                return normalizeVehicleType(v) === 'coche' ? 'Coche' : 'Autocaravana';
+                var norm = normalizeVehicleType(v);
+                if (norm === 'coche') return 'Coche';
+                if (norm === 'pendiente') return 'Pendientes de visitar';
+                return 'Autocaravana';
             }
 
             function getVehicleIcon(v) {
-                return normalizeVehicleType(v) === 'coche' ? '🚗' : '🚐';
+                var norm = normalizeVehicleType(v);
+                if (norm === 'coche') return '🚗';
+                if (norm === 'pendiente') return '📌';
+                return '🚐';
             }
 
             function getPlacesForVehicle(v) {
@@ -2111,45 +2292,58 @@
             }
 
             function updateVehicleUI() {
+                var isAc = activeVehicle === 'autocaravana';
                 var isCar = activeVehicle === 'coche';
+                var isPending = activeVehicle === 'pendiente';
                 var acCount = getPlacesForVehicle('autocaravana').length;
                 var carCount = getPlacesForVehicle('coche').length;
+                var pendingCount = getPlacesForVehicle('pendiente').length;
 
                 var vBtn = $('headerVehicleBtn');
                 if (vBtn) {
+                    vBtn.classList.toggle('mode-ac', isAc);
                     vBtn.classList.toggle('mode-car', isCar);
-                    vBtn.classList.toggle('mode-ac', !isCar);
-                    vBtn.title = isCar ? 'Modo Coche (pulsa para cambiar a Autocaravana)' : 'Modo Autocaravana (pulsa para cambiar a Coche)';
+                    vBtn.classList.toggle('mode-pending', isPending);
+                    vBtn.title = 'Modo: ' + getVehicleLabel(activeVehicle) + ' (pulsa para cambiar)';
                 }
-                if ($('headerVehicleIcon')) $('headerVehicleIcon').textContent = isCar ? '🚗' : '🚐';
-                if ($('headerVehicleLabel')) $('headerVehicleLabel').textContent = isCar ? 'Coche' : 'AC';
+                if ($('headerVehicleIcon')) $('headerVehicleIcon').textContent = getVehicleIcon(activeVehicle);
+                if ($('headerVehicleLabel')) $('headerVehicleLabel').textContent = isCar ? 'Coche' : (isPending ? 'Pendientes' : 'AC');
 
                 if ($('menuAcCount')) $('menuAcCount').textContent = acCount;
                 if ($('menuCarCount')) $('menuCarCount').textContent = carCount;
-                if ($('menuAcCheck')) $('menuAcCheck').classList.toggle('hidden', isCar);
+                if ($('menuPendingVisitCount')) $('menuPendingVisitCount').textContent = pendingCount;
+                if ($('menuAcCheck')) $('menuAcCheck').classList.toggle('hidden', !isAc);
                 if ($('menuCarCheck')) $('menuCarCheck').classList.toggle('hidden', !isCar);
+                if ($('menuPendingVisitCheck')) $('menuPendingVisitCheck').classList.toggle('hidden', !isPending);
                 if ($('menuSelectAcBtn')) {
-                    $('menuSelectAcBtn').classList.toggle('bg-blue-50/80', !isCar);
-                    $('menuSelectAcBtn').classList.toggle('text-[#104191]', !isCar);
+                    $('menuSelectAcBtn').classList.toggle('bg-blue-50/80', isAc);
+                    $('menuSelectAcBtn').classList.toggle('text-[#104191]', isAc);
                 }
                 if ($('menuSelectCarBtn')) {
                     $('menuSelectCarBtn').classList.toggle('bg-emerald-50/80', isCar);
                     $('menuSelectCarBtn').classList.toggle('text-emerald-800', isCar);
                 }
+                if ($('menuSelectPendingBtn')) {
+                    $('menuSelectPendingBtn').classList.toggle('bg-amber-50/90', isPending);
+                    $('menuSelectPendingBtn').classList.toggle('text-amber-800', isPending);
+                }
 
-                if ($('listPillVehicleIcon')) $('listPillVehicleIcon').textContent = isCar ? '🚗' : '🚐';
-                if ($('listPillTitle')) $('listPillTitle').textContent = 'Lugares visitados';
+                if ($('listPillVehicleIcon')) $('listPillVehicleIcon').textContent = getVehicleIcon(activeVehicle);
+                if ($('listPillTitle')) $('listPillTitle').textContent = isPending ? 'Pendientes de visitar' : 'Lugares visitados';
 
                 var xlPill = $('excelVehiclePill');
                 if (xlPill) {
-                    xlPill.textContent = isCar ? '🚗 Coche' : '🚐 Autocaravana';
+                    xlPill.textContent = getVehicleIcon(activeVehicle) + ' ' + getVehicleLabel(activeVehicle);
                     xlPill.className = isCar
                         ? 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap'
-                        : 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-blue-50 text-[#104191] border border-blue-200 whitespace-nowrap';
+                        : (isPending
+                            ? 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap'
+                            : 'px-2 py-0.5 rounded-lg text-[11.5px] font-bold bg-blue-50 text-[#104191] border border-blue-200 whitespace-nowrap');
                 }
 
                 if ($('importAcCountBadge')) $('importAcCountBadge').textContent = acCount + (acCount === 1 ? ' sitio' : ' sitios');
                 if ($('importCarCountBadge')) $('importCarCountBadge').textContent = carCount + (carCount === 1 ? ' sitio' : ' sitios');
+                if ($('importPendingCountBadge')) $('importPendingCountBadge').textContent = pendingCount + (pendingCount === 1 ? ' sitio' : ' sitios');
             }
 
             function setActiveVehicle(vType, silent) {
@@ -2287,9 +2481,19 @@
             function sanitizePhotoDataUrl(raw) {
                 if (!raw || typeof raw !== 'string') return null;
                 var s = raw.trim().replace(/\s+/g, '');
+                var mApi = s.match(/^(?:\.\/)?api\.php\?action=photo&file=([a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif|heic|heif))(?:&.*)?$/i);
+                if (mApi) return 'api.php?action=photo&file=' + mApi[1];
                 if (/^data:image\/(jpeg|jpg|png|webp|gif|heic|heif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
                 if (/^[A-Za-z0-9+/=]+$/.test(s) && s.length > 60) return 'data:image/jpeg;base64,' + s;
                 return null;
+            }
+
+            function getRenderablePhotoSrc(raw) {
+                if (!raw || typeof raw !== 'string') return '';
+                if (raw.indexOf('api.php?action=photo&') === 0) {
+                    return authToken ? (raw + '&token=' + encodeURIComponent(authToken)) : raw;
+                }
+                return raw;
             }
 
             function isoToDatetimeLocal(val) {
@@ -2407,7 +2611,7 @@
                         img.classList.add('hidden');
                         if (errBox) { errBox.classList.remove('hidden'); errBox.classList.add('flex'); }
                     };
-                    img.src = src;
+                    img.src = getRenderablePhotoSrc(src);
                 }
             }
 
@@ -2892,6 +3096,9 @@
                     photos: cleanPhotos,
                     visits: cleanVisits,
                     pendingEnrichment: normalizePendingEnrichment(item.pendingEnrichment),
+                    ownerId: (item.ownerId !== undefined && item.ownerId !== null) ? Number(item.ownerId) : null,
+                    ownerUsername: item.ownerUsername ? String(item.ownerUsername) : '',
+                    ownerName: item.ownerName ? String(item.ownerName) : '',
                     createdAt: item.createdAt || Date.now()
                 };
             }
@@ -2970,7 +3177,7 @@
                 }
             }
 
-            function storagePutPlace(place) {
+            function storagePutPlaceLocal(place) {
                 return new Promise(function (resolve) {
                     var norm = normalizePlace(place);
                     var idx = allPlaces.findIndex(function (p) { return p.id === norm.id; });
@@ -2982,17 +3189,35 @@
                         try {
                             var tx = db.transaction(STORE_NAME, 'readwrite');
                             tx.objectStore(STORE_NAME).put(norm);
-                            tx.oncomplete = function () { resolve(); };
-                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(); };
+                            tx.oncomplete = function () { resolve(norm); };
+                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(norm); };
                             return;
-                        } catch (e) { return resolve(); }
+                        } catch (e) { return resolve(norm); }
                     }
                     if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
-                    resolve();
+                    resolve(norm);
                 });
             }
 
-            function storageDeletePlace(id) {
+            async function storagePutPlace(place) {
+                var norm = await storagePutPlaceLocal(place);
+                if (cloudEnabled && authToken) {
+                    if (navigator.onLine !== false) {
+                        try {
+                            var res = await apiFetch('save_place', { place: norm });
+                            if (res && res.ok && res.place) {
+                                await storagePutPlaceLocal(res.place);
+                                removeCloudQueueItem(norm.id);
+                                updateCloudAccountUI();
+                                return;
+                            }
+                        } catch (e) {}
+                    }
+                    enqueueCloudOp('save', norm.id);
+                }
+            }
+
+            function storageDeletePlaceLocal(id) {
                 return new Promise(function (resolve) {
                     allPlaces = allPlaces.filter(function (p) { return p.id !== id; });
                     syncActivePlaces();
@@ -3010,7 +3235,24 @@
                 });
             }
 
-            function storageBulkSave(places, replaceAll, targetVehicle) {
+            async function storageDeletePlace(id) {
+                await storageDeletePlaceLocal(id);
+                if (cloudEnabled && authToken) {
+                    if (navigator.onLine !== false) {
+                        try {
+                            var res = await apiFetch('delete_place', { id: id });
+                            if (res && res.ok) {
+                                removeCloudQueueItem(id);
+                                updateCloudAccountUI();
+                                return;
+                            }
+                        } catch (e) {}
+                    }
+                    enqueueCloudOp('delete', id);
+                }
+            }
+
+            function storageBulkSaveLocal(places, replaceAll, targetVehicle) {
                 return new Promise(function (resolve) {
                     var normalizedIncoming = places.map(function (p) {
                         var copy = normalizePlace(p);
@@ -3044,17 +3286,43 @@
                             } else {
                                 normalizedIncoming.forEach(function (p) { store.put(p); });
                             }
-                            tx.oncomplete = function () { resolve(); };
-                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(); };
+                            tx.oncomplete = function () { resolve(normalizedIncoming); };
+                            tx.onerror = function () { if (canUseLocalStorage()) { storageBackend = 'localstorage'; saveToLocalStorageSafe(allPlaces); } resolve(normalizedIncoming); };
                             return;
-                        } catch (e) { return resolve(); }
+                        } catch (e) { return resolve(normalizedIncoming); }
                     }
                     if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
-                    resolve();
+                    resolve(normalizedIncoming);
                 });
             }
 
-            function storageClearByVehicle(targetVehicle) {
+            async function storageBulkSave(places, replaceAll, targetVehicle) {
+                var normalizedIncoming = await storageBulkSaveLocal(places, replaceAll, targetVehicle);
+                if (cloudEnabled && authToken && normalizedIncoming.length) {
+                    if (navigator.onLine !== false) {
+                        try {
+                            var chunkSize = 10;
+                            for (var i = 0; i < normalizedIncoming.length; i += chunkSize) {
+                                var chunk = normalizedIncoming.slice(i, i + chunkSize);
+                                showToast('☁️ Subiendo a la nube (' + Math.min(i + chunk.length, normalizedIncoming.length) + '/' + normalizedIncoming.length + ')...', 2500);
+                                var res = await apiFetch('bulk_import', {
+                                    places: chunk,
+                                    replaceAll: Boolean(replaceAll && i === 0),
+                                    targetVehicle: targetVehicle || null
+                                });
+                                if (!res || !res.ok) throw new Error((res && res.error) || 'Error subiendo lote');
+                            }
+                            await syncFromCloud(false);
+                            return;
+                        } catch (e) {
+                            showToast('Guardado en local; pendiente de subir a la nube', 2600);
+                        }
+                    }
+                    normalizedIncoming.forEach(function (p) { enqueueCloudOp('save', p.id); });
+                }
+            }
+
+            function storageClearByVehicleLocal(targetVehicle) {
                 return new Promise(function (resolve) {
                     if (targetVehicle === 'all') {
                         allPlaces = [];
@@ -3078,6 +3346,247 @@
                     if (storageBackend === 'localstorage') saveToLocalStorageSafe(allPlaces);
                     resolve();
                 });
+            }
+
+            async function storageClearByVehicle(targetVehicle) {
+                await storageClearByVehicleLocal(targetVehicle);
+                if (cloudEnabled && authToken && navigator.onLine !== false) {
+                    try {
+                        await apiFetch('clear_vehicle', { vehicleType: targetVehicle || 'all' });
+                        await syncFromCloud(false);
+                    } catch (e) {}
+                }
+            }
+
+            /* 7B. CLIENTE NUBE PHP + SQLITE (AUTH, PERMISOS Y COLA OFFLINE) */
+            function loadSyncQueue() {
+                try {
+                    var q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+                    return Array.isArray(q) ? q : [];
+                } catch (e) { return []; }
+            }
+
+            function saveSyncQueue(q) {
+                try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+                updateCloudAccountUI();
+            }
+
+            function enqueueCloudOp(op, id) {
+                var q = loadSyncQueue().filter(function (item) { return item.id !== id; });
+                q.push({ op: op, id: id, ts: Date.now() });
+                saveSyncQueue(q);
+            }
+
+            function removeCloudQueueItem(id) {
+                var q = loadSyncQueue();
+                var next = q.filter(function (item) { return item.id !== id; });
+                if (next.length !== q.length) saveSyncQueue(next);
+            }
+
+            async function apiFetch(action, payload, opts) {
+                var o = opts || {};
+                var method = payload !== undefined ? 'POST' : 'GET';
+                var headers = { 'Accept': 'application/json' };
+                if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+                var fetchOpts = { method: method, headers: headers, cache: 'no-store' };
+                if (payload !== undefined) {
+                    headers['Content-Type'] = 'application/json';
+                    fetchOpts.body = JSON.stringify(payload);
+                }
+                var res = await fetch(API_ENDPOINT + '?action=' + encodeURIComponent(action), fetchOpts);
+                if (res.status === 401 && !o.skipAuthRedirect) {
+                    handleUnauthorizedSession();
+                    return { ok: false, error: 'Sesión caducada', status: 401 };
+                }
+                var data = null;
+                try { data = await res.json(); } catch (e) { data = { ok: false, error: 'Respuesta no válida del servidor' }; }
+                data.status = res.status;
+                return data;
+            }
+
+            function updateCloudAccountUI() {
+                var sec = $('menuCloudSection');
+                if (!sec) return;
+                if (!cloudEnabled || !currentUser) {
+                    sec.classList.add('hidden');
+                    sec.classList.remove('flex');
+                    return;
+                }
+                sec.classList.remove('hidden');
+                sec.classList.add('flex');
+                if ($('menuCloudUserLabel')) {
+                    $('menuCloudUserLabel').textContent = (currentUser.role === 'admin' ? '👑 ' : '👤 ') + (currentUser.displayName || currentUser.username);
+                }
+                if ($('menuCloudRoleBadge')) {
+                    var isAdmin = currentUser.role === 'admin';
+                    $('menuCloudRoleBadge').textContent = isAdmin ? 'Admin' : 'Usuario';
+                    $('menuCloudRoleBadge').className = isAdmin
+                        ? 'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800'
+                        : 'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                }
+                var qLen = loadSyncQueue().length;
+                if ($('menuCloudQueueBadge')) {
+                    $('menuCloudQueueBadge').textContent = qLen;
+                    $('menuCloudQueueBadge').classList.toggle('hidden', qLen === 0);
+                }
+            }
+
+            function handleUnauthorizedSession() {
+                authToken = '';
+                currentUser = null;
+                try {
+                    localStorage.removeItem(AUTH_TOKEN_KEY);
+                    localStorage.removeItem(AUTH_USER_KEY);
+                } catch (e) {}
+                updateCloudAccountUI();
+                openLoginModal('');
+            }
+
+            function openLoginModal(errMsg) {
+                if ($('loginLogoImg') && !$('loginLogoImg').src) {
+                    $('loginLogoImg').src = LOGO_DATA_URI;
+                }
+                if ($('loginErrorBox')) {
+                    if (errMsg) {
+                        $('loginErrorBox').textContent = errMsg;
+                        $('loginErrorBox').classList.remove('hidden');
+                    } else {
+                        $('loginErrorBox').classList.add('hidden');
+                    }
+                }
+                openOverlay('loginModal');
+            }
+
+            async function flushCloudSyncQueue() {
+                if (!cloudEnabled || !authToken || navigator.onLine === false) return 0;
+                var q = loadSyncQueue();
+                if (!q.length) return 0;
+                var synced = 0;
+                for (var i = 0; i < q.length; i++) {
+                    if (navigator.onLine === false) break;
+                    var item = q[i];
+                    try {
+                        if (item.op === 'delete') {
+                            var rDel = await apiFetch('delete_place', { id: item.id });
+                            if (rDel && rDel.ok) { removeCloudQueueItem(item.id); synced++; }
+                        } else if (item.op === 'save') {
+                            var localPlace = allPlaces.find(function (p) { return p.id === item.id; });
+                            if (!localPlace) { removeCloudQueueItem(item.id); continue; }
+                            var rSave = await apiFetch('save_place', { place: localPlace });
+                            if (rSave && rSave.ok && rSave.place) {
+                                await storagePutPlaceLocal(rSave.place);
+                                removeCloudQueueItem(item.id);
+                                synced++;
+                            }
+                        }
+                    } catch (e) {}
+                }
+                return synced;
+            }
+
+            async function syncFromCloud(isManual) {
+                if (!cloudEnabled || !authToken || isCloudSyncing) return;
+                if (navigator.onLine === false) {
+                    if (isManual) showToast('Sin cobertura · Usando copia local offline', 2200);
+                    return;
+                }
+                isCloudSyncing = true;
+                try {
+                    var pushed = await flushCloudSyncQueue();
+                    var res = await apiFetch('places');
+                    if (res && res.ok && Array.isArray(res.places)) {
+                        await storageBulkSaveLocal(res.places, true, null);
+                        updateVehicleUI();
+                        updateOfflineUI();
+                        renderSavedMarkers();
+                        if (activeViewMode === 'list') renderExcelTable();
+                        if (isManual) {
+                            showToast('☁️ Sincronizado (' + res.places.length + ' lugares' + (pushed ? ', ' + pushed + ' subidos' : '') + ')', 2200);
+                        }
+                    }
+                    if (currentUser && currentUser.role === 'admin') {
+                        var uRes = await apiFetch('users');
+                        if (uRes && uRes.ok && Array.isArray(uRes.users)) {
+                            cloudUsersList = uRes.users;
+                        }
+                    }
+                } catch (e) {
+                    if (isManual) showToast('No se pudo sincronizar con el servidor', 2200);
+                } finally {
+                    isCloudSyncing = false;
+                    updateCloudAccountUI();
+                }
+            }
+
+            async function initCloudSession() {
+                if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+                try {
+                    authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
+                    currentUser = JSON.parse(localStorage.getItem(AUTH_USER_KEY) || 'null');
+                } catch (e) { authToken = ''; currentUser = null; }
+
+                if (navigator.onLine === false) {
+                    if (authToken && currentUser) {
+                        cloudEnabled = true;
+                        updateCloudAccountUI();
+                    }
+                    return;
+                }
+
+                try {
+                    var pingRes = await fetch(API_ENDPOINT + '?action=ping', { cache: 'no-store' });
+                    if (!pingRes.ok) return;
+                    var pingData = await pingRes.json();
+                    if (!pingData || !pingData.ok) return;
+                } catch (e) {
+                    return;
+                }
+
+                cloudEnabled = true;
+                if (!authToken) {
+                    await storageClearByVehicleLocal('all');
+                    renderSavedMarkers();
+                    openLoginModal('');
+                    return;
+                }
+
+                var meRes = await apiFetch('me', undefined, { skipAuthRedirect: true });
+                if (meRes && meRes.ok && meRes.user) {
+                    currentUser = meRes.user;
+                    try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+                    closeOverlay('loginModal');
+                    updateCloudAccountUI();
+                    await syncFromCloud(false);
+                } else {
+                    await storageClearByVehicleLocal('all');
+                    renderSavedMarkers();
+                    handleUnauthorizedSession();
+                }
+            }
+
+            function openPasswordModal() {
+                closeHeaderMenu();
+                if (!cloudEnabled || !currentUser) return;
+                if ($('pwdCurrentInput')) $('pwdCurrentInput').value = '';
+                if ($('pwdNewInput')) $('pwdNewInput').value = '';
+                if ($('pwdConfirmInput')) $('pwdConfirmInput').value = '';
+                if ($('pwdStatusBox')) $('pwdStatusBox').classList.add('hidden');
+
+                var wrap = $('pwdTargetUserWrap');
+                var sel = $('pwdTargetUserSelect');
+                var curWrap = $('pwdCurrentWrap');
+                if (currentUser.role === 'admin' && cloudUsersList.length > 0 && wrap && sel) {
+                    sel.innerHTML = cloudUsersList.map(function (u) {
+                        var tag = u.role === 'admin' ? ' (Admin)' : ' (Usuario)';
+                        return '<option value="' + u.id + '"' + (u.id === currentUser.id ? ' selected' : '') + '>' + escapeHtml(u.displayName + ' · ' + u.username + tag) + '</option>';
+                    }).join('');
+                    wrap.classList.remove('hidden');
+                    if (curWrap) curWrap.classList.toggle('hidden', parseInt(sel.value, 10) !== currentUser.id);
+                } else {
+                    if (wrap) wrap.classList.add('hidden');
+                    if (curWrap) curWrap.classList.remove('hidden');
+                }
+                openOverlay('passwordModal');
             }
 
             /* 8. MAPA LEAFLET Y GEOLOCALIZACIÓN */
@@ -3644,6 +4153,9 @@
                 } else {
                     showToast('📶 Cobertura recuperada · Mapa actualizado', 1800);
                 }
+                if (cloudEnabled && authToken) {
+                    setTimeout(function () { syncFromCloud(false); }, 1100);
+                }
             }
 
             async function searchPlacesNominatim(query) {
@@ -3767,7 +4279,7 @@
             }
 
             function buildClusterDivIcon(count) {
-                var prefix = activeVehicle === 'coche' ? 'cluster-car-' : 'cluster-ac-';
+                var prefix = activeVehicle === 'coche' ? 'cluster-car-' : (activeVehicle === 'pendiente' ? 'cluster-pending-' : 'cluster-ac-');
                 var tier, size;
                 if (count >= 200) { tier = 'xl'; size = 62; }
                 else if (count >= 50) { tier = 'lg'; size = 54; }
@@ -4143,7 +4655,7 @@
 
                     var photosCell = photos.length > 0
                         ? '<div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">' +
-                          '<button type="button" data-xl-lb="' + safeId + '" data-xl-idx="0" class="w-6 h-6 rounded overflow-hidden border border-gray-300 bg-gray-100 shrink-0 active:scale-95"><img src="' + photos[0] + '" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\'" /></button>' +
+                          '<button type="button" data-xl-lb="' + safeId + '" data-xl-idx="0" class="w-6 h-6 rounded overflow-hidden border border-gray-300 bg-gray-100 shrink-0 active:scale-95"><img src="' + getRenderablePhotoSrc(photos[0]) + '" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\'" /></button>' +
                           '<span class="px-1.5 py-0.5 rounded bg-gray-900 text-white text-[10px] font-bold leading-tight">' + photos.length + '</span></div>'
                         : '<span class="text-gray-400 text-[11px]">—</span>';
 
@@ -4291,7 +4803,7 @@
                         '<div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">' +
                         userPhotos.map(function (src, i) {
                             return '<button type="button" data-lb-idx="' + i + '" class="relative shrink-0 w-[132px] h-[100px] bg-gray-100 rounded-2xl overflow-hidden border border-gray-200 shadow-sm active:scale-95">' +
-                                '<img src="' + src + '" alt="Foto ' + (i + 1) + '" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                                '<img src="' + getRenderablePhotoSrc(src) + '" alt="Foto ' + (i + 1) + '" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
                                 '<div class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[10px] font-medium p-2 flex-col items-center justify-center text-center"><span>🖼️</span><span>HEIC</span></div>' +
                                 '</button>';
                         }).join('') + '</div></div>';
@@ -4365,6 +4877,8 @@
                     '<div class="flex flex-wrap items-center gap-1.5 mt-0.5"><span class="text-xs font-semibold uppercase tracking-wide" style="color:' + cat.color + ';">' + cat.label + '</span>' +
                     (place.group ? '<span class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">📁 ' + escapeHtml(place.group) + '</span>' : '') +
                     (visitCount > 1 ? '<span class="text-[11px] font-extrabold bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded-full">🔁 ' + visitCount + ' visitas</span>' : '') +
+                    (normalizeVehicleType(place.vehicleType) === 'pendiente' ? '<span class="text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">📌 Pendiente de visitar</span>' : '') +
+                    ((cloudEnabled && currentUser && currentUser.role === 'admin' && place.ownerName) ? '<span class="text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full">👤 ' + escapeHtml(place.ownerName) + '</span>' : '') +
                     '</div></div></div>' +
                     '<button type="button" id="closeDetailInnerBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm shrink-0">✕</button>' +
                     '</div>' +
@@ -4638,14 +5152,20 @@
             }
 
             function updateFormVehicleUI() {
+                var isAc = selectedFormVehicle === 'autocaravana';
                 var isCar = selectedFormVehicle === 'coche';
+                var isPending = selectedFormVehicle === 'pendiente';
                 if ($('formVehicleAcBtn')) {
-                    $('formVehicleAcBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
-                        (!isCar ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#104191] shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
+                    $('formVehicleAcBtn').className = 'py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95 ' +
+                        (isAc ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#104191] shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
                 }
                 if ($('formVehicleCarBtn')) {
-                    $('formVehicleCarBtn').className = 'py-2.5 px-3 rounded-xl border-2 text-[13px] font-bold transition-all active:scale-95 ' +
+                    $('formVehicleCarBtn').className = 'py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95 ' +
                         (isCar ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
+                }
+                if ($('formVehiclePendingBtn')) {
+                    $('formVehiclePendingBtn').className = 'py-2.5 px-2 rounded-xl border-2 text-[12px] font-bold transition-all active:scale-95 ' +
+                        (isPending ? 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm' : 'border-transparent bg-gray-100 text-gray-600');
                 }
                 if ($('placeVisitDateLabel')) {
                     $('placeVisitDateLabel').textContent = isCar ? 'Fecha y hora' : 'Llegada';
@@ -4715,7 +5235,7 @@
                 if (!preview) return;
                 preview.innerHTML = currentFormPhotos.map(function (src, i) {
                     return '<div class="relative aspect-square rounded-xl overflow-hidden bg-gray-100 border border-gray-200">' +
-                        '<img src="' + src + '" alt="Foto ' + (i + 1) + '" data-form-lb="' + i + '" loading="lazy" decoding="async" class="w-full h-full object-cover cursor-pointer" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                        '<img src="' + getRenderablePhotoSrc(src) + '" alt="Foto ' + (i + 1) + '" data-form-lb="' + i + '" loading="lazy" decoding="async" class="w-full h-full object-cover cursor-pointer" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
                         '<div data-form-lb="' + i + '" class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[9px] font-medium p-1 flex-col items-center justify-center text-center cursor-pointer"><span>🖼️</span><span>HEIC</span></div>' +
                         '<button type="button" data-rm-photo="' + i + '" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow">×</button>' +
                         '</div>';
@@ -6019,13 +6539,17 @@
 
             function updatePasteVehicleButtons() {
                 document.querySelectorAll('.paste-vehicle-btn').forEach(function (b) {
-                    var isCarBtn = b.dataset.pasteVehicle === 'coche';
-                    var act = b.dataset.pasteVehicle === pasteTargetVehicle;
+                    var v = b.dataset.pasteVehicle;
+                    var act = v === pasteTargetVehicle;
                     if (act) {
-                        b.className = 'paste-vehicle-btn py-2 px-3 rounded-xl border-2 text-[12.5px] font-bold ' +
-                            (isCarBtn ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]');
+                        var style = v === 'coche'
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                            : (v === 'pendiente'
+                                ? 'border-amber-600 bg-amber-50 text-amber-800'
+                                : 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]');
+                        b.className = 'paste-vehicle-btn py-2 px-2 rounded-xl border-2 text-[12px] font-bold ' + style;
                     } else {
-                        b.className = 'paste-vehicle-btn py-2 px-3 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12.5px] font-bold';
+                        b.className = 'paste-vehicle-btn py-2 px-2 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[12px] font-bold';
                     }
                 });
             }
@@ -6045,8 +6569,10 @@
                 if (isExport) {
                     var acPlaces = getPlacesForVehicle('autocaravana');
                     var carPlaces = getPlacesForVehicle('coche');
+                    var pendingPlaces = getPlacesForVehicle('pendiente');
                     var acPhotos = acPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
                     var carPhotos = carPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
+                    var pendingPhotos = pendingPlaces.reduce(function (a, p) { return a + (Array.isArray(p.photos) ? p.photos.length : 0); }, 0);
                     function estimateXmlBytes(list) {
                         var total = 320;
                         for (var i = 0; i < list.length; i++) {
@@ -6060,12 +6586,14 @@
                     }
                     var acSize = formatBytes(estimateXmlBytes(acPlaces));
                     var carSize = formatBytes(estimateXmlBytes(carPlaces));
+                    var pendingSize = formatBytes(estimateXmlBytes(pendingPlaces));
 
                     if ($('exportAcMeta')) $('exportAcMeta').textContent = acPlaces.length + ' sitios · ' + acPhotos + ' fotos · ' + acSize;
                     if ($('exportCarMeta')) $('exportCarMeta').textContent = carPlaces.length + ' sitios · ' + carPhotos + ' fotos · ' + carSize;
+                    if ($('exportPendingMeta')) $('exportPendingMeta').textContent = pendingPlaces.length + ' sitios · ' + pendingPhotos + ' fotos · ' + pendingSize;
 
                     var canShare = !!(navigator.share && navigator.canShare);
-                    ['shareAcXmlBtn', 'shareAcGpxBtn', 'shareCarXmlBtn', 'shareCarGpxBtn'].forEach(function (id) {
+                    ['shareAcXmlBtn', 'shareAcGpxBtn', 'shareCarXmlBtn', 'shareCarGpxBtn', 'sharePendingXmlBtn', 'sharePendingGpxBtn'].forEach(function (id) {
                         if ($(id)) $(id).classList.toggle('hidden', !canShare);
                     });
                 } else {
@@ -6097,12 +6625,15 @@
 
                 on('headerVehicleBtn', 'click', function () {
                     closeHeaderMenu();
-                    setActiveVehicle(activeVehicle === 'autocaravana' ? 'coche' : 'autocaravana', false);
+                    var order = ['autocaravana', 'coche', 'pendiente'];
+                    var next = order[(order.indexOf(activeVehicle) + 1) % order.length];
+                    setActiveVehicle(next, false);
                 });
                 on('headerMenuBtn', 'click', function (e) { e.stopPropagation(); toggleHeaderMenu(); });
                 on('headerMenuBackdrop', 'click', closeHeaderMenu);
                 on('menuSelectAcBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('autocaravana', false); });
                 on('menuSelectCarBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('coche', false); });
+                on('menuSelectPendingBtn', 'click', function () { closeHeaderMenu(); setActiveVehicle('pendiente', false); });
                 on('menuIoBtn', 'click', function () { closeHeaderMenu(); openIoModal('import'); });
                 on('menuSyncPendingBtn', 'click', function () { closeHeaderMenu(); syncPendingPlaces(true); });
                 on('pendingSyncBtn', 'click', function () { syncPendingPlaces(true); });
@@ -6290,12 +6821,118 @@
                     closeHeaderMenu();
                     var acCount = getPlacesForVehicle('autocaravana').length;
                     var carCount = getPlacesForVehicle('coche').length;
-                    var totalCount = acCount + carCount;
+                    var pendingCount = getPlacesForVehicle('pendiente').length;
+                    var totalCount = acCount + carCount + pendingCount;
                     if ($('deleteAcSubtext')) $('deleteAcSubtext').textContent = acCount + (acCount === 1 ? ' sitio guardado' : ' sitios guardados');
                     if ($('deleteCarSubtext')) $('deleteCarSubtext').textContent = carCount + (carCount === 1 ? ' sitio guardado' : ' sitios guardados');
-                    if ($('deleteAllSubtext')) $('deleteAllSubtext').textContent = totalCount + (totalCount === 1 ? ' sitio en total (AC y Coche)' : ' sitios en total (AC y Coche)');
+                    if ($('deletePendingSubtext')) $('deletePendingSubtext').textContent = pendingCount + (pendingCount === 1 ? ' sitio guardado' : ' sitios guardados');
+                    if ($('deleteAllSubtext')) $('deleteAllSubtext').textContent = totalCount + (totalCount === 1 ? ' sitio en total (AC, Coche y Pendientes)' : ' sitios en total (AC, Coche y Pendientes)');
                     openOverlay('deleteRecordsModal');
                 }
+
+                on('menuCloudSyncBtn', 'click', function () {
+                    closeHeaderMenu();
+                    syncFromCloud(true);
+                });
+                on('menuChangePasswordBtn', 'click', openPasswordModal);
+                on('menuLogoutBtn', 'click', function () {
+                    closeHeaderMenu();
+                    openConfirm('Cerrar sesión', 'Se cerrará tu sesión en este dispositivo y se limpiará la caché local de lugares.', async function () {
+                        try { await apiFetch('logout', {}, { skipAuthRedirect: true }); } catch (e) {}
+                        saveSyncQueue([]);
+                        await storageClearByVehicleLocal('all');
+                        renderSavedMarkers();
+                        renderExcelTable();
+                        handleUnauthorizedSession();
+                        showToast('Sesión cerrada');
+                    });
+                });
+
+                on('loginForm', 'submit', async function (e) {
+                    e.preventDefault();
+                    var u = $('loginUsernameInput') ? $('loginUsernameInput').value.trim() : '';
+                    var p = $('loginPasswordInput') ? $('loginPasswordInput').value : '';
+                    var errBox = $('loginErrorBox');
+                    var btn = $('loginSubmitBtn');
+                    if (!u || !p) return;
+                    if (errBox) errBox.classList.add('hidden');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
+                    try {
+                        var res = await apiFetch('login', { username: u, password: p }, { skipAuthRedirect: true });
+                        if (res && res.ok && res.token && res.user) {
+                            authToken = res.token;
+                            currentUser = res.user;
+                            try {
+                                localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+                                localStorage.setItem(AUTH_USER_KEY, JSON.stringify(currentUser));
+                            } catch (e2) {}
+                            if ($('loginPasswordInput')) $('loginPasswordInput').value = '';
+                            closeOverlay('loginModal');
+                            updateCloudAccountUI();
+                            showToast('Bienvenido, ' + (currentUser.displayName || currentUser.username), 2000);
+                            await syncFromCloud(false);
+                        } else {
+                            if (errBox) {
+                                errBox.textContent = (res && res.error) ? res.error : 'Usuario o contraseña incorrectos';
+                                errBox.classList.remove('hidden');
+                            }
+                        }
+                    } catch (err) {
+                        if (errBox) {
+                            errBox.textContent = 'Error de conexión con el servidor';
+                            errBox.classList.remove('hidden');
+                        }
+                    } finally {
+                        if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; }
+                    }
+                });
+
+                on('passwordBackdrop', 'click', function () { closeOverlay('passwordModal'); });
+                on('closePasswordModalBtn', 'click', function () { closeOverlay('passwordModal'); });
+                on('pwdTargetUserSelect', 'change', function () {
+                    var targetId = parseInt($('pwdTargetUserSelect').value, 10);
+                    if ($('pwdCurrentWrap') && currentUser) {
+                        $('pwdCurrentWrap').classList.toggle('hidden', targetId !== currentUser.id);
+                    }
+                });
+                on('passwordForm', 'submit', async function (e) {
+                    e.preventDefault();
+                    var cur = $('pwdCurrentInput') ? $('pwdCurrentInput').value : '';
+                    var nw = $('pwdNewInput') ? $('pwdNewInput').value : '';
+                    var cf = $('pwdConfirmInput') ? $('pwdConfirmInput').value : '';
+                    var box = $('pwdStatusBox');
+                    function setPwdMsg(msg, isErr) {
+                        if (!box) return;
+                        box.textContent = msg;
+                        box.className = 'rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold ' +
+                            (isErr ? 'bg-red-50 border border-red-200 text-[#FF3B30]' : 'bg-emerald-50 border border-emerald-200 text-emerald-700');
+                        box.classList.remove('hidden');
+                    }
+                    if (nw.length < 6) { setPwdMsg('La nueva contraseña debe tener al menos 6 caracteres.', true); return; }
+                    if (nw !== cf) { setPwdMsg('Las contraseñas nuevas no coinciden.', true); return; }
+                    var targetId = (currentUser && currentUser.role === 'admin' && $('pwdTargetUserSelect') && !$('pwdTargetUserWrap').classList.contains('hidden'))
+                        ? parseInt($('pwdTargetUserSelect').value, 10)
+                        : (currentUser ? currentUser.id : null);
+                    var btn = $('pwdSubmitBtn');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+                    try {
+                        var res = await apiFetch('change_password', {
+                            currentPassword: cur,
+                            newPassword: nw,
+                            targetUserId: targetId
+                        });
+                        if (res && res.ok) {
+                            setPwdMsg('✅ Contraseña actualizada correctamente.', false);
+                            setTimeout(function () { closeOverlay('passwordModal'); }, 900);
+                        } else {
+                            setPwdMsg((res && res.error) ? res.error : 'No se pudo cambiar la contraseña.', true);
+                        }
+                    } catch (err) {
+                        setPwdMsg('Error de conexión con el servidor.', true);
+                    } finally {
+                        if (btn) { btn.disabled = false; btn.textContent = 'Guardar contraseña'; }
+                    }
+                });
 
                 on('menuDeleteRecordsBtn', 'click', openDeleteRecordsModal);
                 on('deleteRecordsBackdrop', 'click', function () { closeOverlay('deleteRecordsModal'); });
@@ -6327,10 +6964,23 @@
                     });
                 });
 
+                on('deletePendingRecordsBtn', 'click', function () {
+                    var count = getPlacesForVehicle('pendiente').length;
+                    if (!count) { showToast('No hay registros en Pendientes de visitar para borrar'); return; }
+                    openConfirm('Borrar Pendientes de visitar', '¿Seguro que quieres eliminar los ' + count + ' registros de Pendientes de visitar? Esta acción no se puede deshacer.', async function () {
+                        closeOverlay('deleteRecordsModal');
+                        await storageClearByVehicle('pendiente');
+                        updateVehicleUI();
+                        renderSavedMarkers();
+                        renderExcelTable();
+                        showToast('Registros de Pendientes eliminados');
+                    });
+                });
+
                 on('deleteAllRecordsBtn', 'click', function () {
                     var count = allPlaces.length;
                     if (!count) { showToast('No hay registros para borrar'); return; }
-                    openConfirm('Borrar todos los registros', '¿Seguro que quieres eliminar TODOS los registros (' + count + ' en total, Autocaravana y Coche)? Esta acción no se puede deshacer.', async function () {
+                    openConfirm('Borrar todos los registros', '¿Seguro que quieres eliminar TODOS los registros (' + count + ' en total, Autocaravana, Coche y Pendientes)? Esta acción no se puede deshacer.', async function () {
                         closeOverlay('deleteRecordsModal');
                         await storageClearByVehicle('all');
                         updateVehicleUI();
@@ -6402,6 +7052,7 @@
                 on('placeForm', 'submit', handleFormSubmit);
                 on('formVehicleAcBtn', 'click', function () { selectedFormVehicle = 'autocaravana'; updateFormVehicleUI(); });
                 on('formVehicleCarBtn', 'click', function () { selectedFormVehicle = 'coche'; updateFormVehicleUI(); });
+                on('formVehiclePendingBtn', 'click', function () { selectedFormVehicle = 'pendiente'; updateFormVehicleUI(); });
 
                 function handleTopVisitChange() {
                     updateFormNightsDisplay();
@@ -6622,6 +7273,12 @@
                     if (!files.length) return;
                     await processMultipleImportedFiles(files, 'coche');
                 });
+                on('importPendingFileInput', 'change', async function (e) {
+                    var files = Array.from((e.target && e.target.files) ? e.target.files : []);
+                    $('importPendingFileInput').value = '';
+                    if (!files.length) return;
+                    await processMultipleImportedFiles(files, 'pendiente');
+                });
 
                 document.querySelectorAll('.paste-vehicle-btn').forEach(function (btn) {
                     btn.addEventListener('click', function () {
@@ -6645,8 +7302,8 @@
                 function exportVehicleFile(vehicle, format, action) {
                     var tv = normalizeVehicleType(vehicle);
                     var list = getPlacesForVehicle(tv);
-                    var suffix = tv === 'coche' ? 'Coche' : 'Autocaravana';
-                    var suffixLower = tv === 'coche' ? 'coche' : 'autocaravana';
+                    var suffix = tv === 'coche' ? 'Coche' : (tv === 'pendiente' ? 'Pendientes' : 'Autocaravana');
+                    var suffixLower = tv === 'coche' ? 'coche' : (tv === 'pendiente' ? 'pendientes' : 'autocaravana');
                     var dateStr = new Date().toISOString().slice(0, 10);
 
                     if (format === 'xml') {
@@ -6677,6 +7334,13 @@
                 on('downloadCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'download'); });
                 on('shareCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'share'); });
                 on('copyCarGpxBtn', 'click', function () { exportVehicleFile('coche', 'gpx', 'copy'); });
+
+                on('downloadPendingXmlBtn', 'click', function () { exportVehicleFile('pendiente', 'xml', 'download'); });
+                on('sharePendingXmlBtn', 'click', function () { exportVehicleFile('pendiente', 'xml', 'share'); });
+                on('copyPendingXmlBtn', 'click', function () { exportVehicleFile('pendiente', 'xml', 'copy'); });
+                on('downloadPendingGpxBtn', 'click', function () { exportVehicleFile('pendiente', 'gpx', 'download'); });
+                on('sharePendingGpxBtn', 'click', function () { exportVehicleFile('pendiente', 'gpx', 'share'); });
+                on('copyPendingGpxBtn', 'click', function () { exportVehicleFile('pendiente', 'gpx', 'copy'); });
 
                 on('closeLightboxBtn', 'click', closeLightbox);
                 on('lightbox', 'click', function (e) { if (e.target === $('lightbox')) closeLightbox(); });
@@ -6854,6 +7518,7 @@
                             if (navigator.onLine !== false && getPendingPlaces().length > 0) {
                                 setTimeout(function () { syncPendingPlaces(false); }, 1200);
                             }
+                            return initCloudSession();
                         })
                         .catch(function (e) { console.error('storage:', e); });
                 }, 180);

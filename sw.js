@@ -1,7 +1,7 @@
 /* Service Worker para Mis sitios - Modo Offline (GitHub Pages + iOS Safari PWA) */
-const SHELL_CACHE = 'mis-sitios-shell-v10';
+const SHELL_CACHE = 'mis-sitios-shell-v12';
 const CDN_CACHE = 'mis-sitios-cdn-v5';
-const TILES_CACHE = 'mis-sitios-tiles-v8';
+const TILES_CACHE = 'mis-sitios-tiles-v9';
 const MAX_CACHED_TILES = 400;
 
 const APP_SHELL_URLS = [
@@ -118,6 +118,11 @@ self.addEventListener('fetch', function (event) {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
+
+    // 0. Backend PHP propio (api.php): nunca cachear en SW; las fotos usan caché HTTP del navegador
+    if (url.origin === self.location.origin && (url.pathname.endsWith('/api.php') || url.pathname === '/api.php')) {
+        return;
+    }
 
     // 1. APIs dinámicas (geocodificación, altitud, clima): siempre red directa
     if (hostMatches(url.hostname, API_HOSTS)) {
