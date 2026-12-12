@@ -1195,11 +1195,11 @@
                 <div id="layerMenu" class="hidden pointer-events-auto ios-glass rounded-2xl p-2 mb-1 w-44 shadow-xl flex flex-col gap-1">
                     <div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Tipo de mapa</div>
                     <button type="button" data-layer="osm" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
-                        <span class="flex items-center gap-2"><span>🗺️</span><span>Mapa (Carto)</span></span>
+                        <span class="flex items-center gap-2"><span>🛣️</span><span>Calles (Esri)</span></span>
                         <span class="layer-check text-[#007AFF] font-bold">✓</span>
                     </button>
                     <button type="button" data-layer="esri_streets" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
-                        <span class="flex items-center gap-2"><span>🛣️</span><span>Calles (Esri)</span></span>
+                        <span class="flex items-center gap-2"><span>🗺️</span><span>Mapa (Carto)</span></span>
                         <span class="layer-check hidden text-[#007AFF] font-bold">✓</span>
                     </button>
                     <button type="button" data-layer="esri_satellite" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
@@ -1953,8 +1953,8 @@
             var FALLBACK_COORDS = { lat: 40.4168, lng: -3.7038, zoom: 6 };
 
             var MAP_LAYERS = {
-                osm: { name: 'Mapa (Carto)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 20 },
-                esri_streets: { name: 'Calles (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
+                osm: { name: 'Calles (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri', maxZoom: 19 },
+                esri_streets: { name: 'Mapa (Carto)', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 20 },
                 esri_satellite: { name: 'Satélite (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri World Imagery', maxZoom: 19 }
             };
 
