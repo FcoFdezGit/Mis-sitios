@@ -2008,13 +2008,11 @@
                         <div id="zoneCategoryChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                             <button type="button" data-zone-cat="all" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#104191] text-white shrink-0">Todos</button>
                             <button type="button" data-zone-cat="area_ac" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🚐 Áreas AC</button>
-                            <button type="button" data-zone-cat="monumento" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏰 Monumentos / Castillos</button>
-                            <button type="button" data-zone-cat="iglesia" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛪ Iglesias / Ermitas</button>
-                            <button type="button" data-zone-cat="interes" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏛️ Lugares interés</button>
-                            <button type="button" data-zone-cat="naturaleza" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🌿 Naturaleza</button>
-                            <button type="button" data-zone-cat="montana" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛰️ Montaña</button>
-                            <button type="button" data-zone-cat="restaurante" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🍽️ Restaurantes</button>
                             <button type="button" data-zone-cat="camping" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛺ Campings</button>
+                            <button type="button" data-zone-cat="restaurante" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🍽️ Restaurantes</button>
+                            <button type="button" data-zone-cat="monumento" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏰 Monumentos</button>
+                            <button type="button" data-zone-cat="interes" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏛️ Interés / Miradores</button>
+                            <button type="button" data-zone-cat="montana" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛰️ Montaña</button>
                         </div>
                     </div>
                 </div>
@@ -2217,8 +2215,6 @@
                 { id: 'restaurante', label: 'Restaurante', icon: '🍽️', color: '#EA580C' },
                 { id: 'interes',          label: 'Interés',            icon: '🏛️', color: '#7C3AED' },
                 { id: 'monumento',        label: 'Monumento',          icon: '🏰', color: '#B45309' },
-                { id: 'iglesia',          label: 'Iglesia',            icon: '⛪', color: '#9333EA' },
-                { id: 'naturaleza',       label: 'Naturaleza',         icon: '🌿', color: '#059669' },
                 { id: 'casa',             label: 'Casa',               icon: '🏠', color: '#007AFF' },
                 { id: 'favorito',    label: 'Favorito',    icon: '⭐', color: '#F59E0B' },
                 { id: 'kdd',         label: 'KDD',         icon: '👥', color: '#EC4899' },
@@ -2626,11 +2622,9 @@
                 if (v.indexOf('area') >= 0 || v.indexOf('ac') >= 0 || v.indexOf('autocaravana') >= 0) return 'area_ac';
                 if (v.indexOf('park') >= 0 || v.indexOf('aparc') >= 0) return 'parking';
                 if (v.indexOf('camp') >= 0) return 'camping';
-                if (v.indexOf('natur') >= 0 || v.indexOf('cascad') >= 0 || v.indexOf('cueva') >= 0 || v.indexOf('gorg') >= 0 || v.indexOf('lago') >= 0 || v.indexOf('estany') >= 0) return 'naturaleza';
-                if (v.indexOf('mont') >= 0) return 'montana';
+                if (v.indexOf('mont') >= 0 || v.indexOf('natur') >= 0) return 'montana';
                 if (v.indexOf('rest') >= 0 || v.indexOf('comida') >= 0) return 'restaurante';
-                if (v.indexOf('iglesia') >= 0 || v.indexOf('ermita') >= 0 || v.indexOf('catedral') >= 0 || v.indexOf('monasterio') >= 0 || v.indexOf('basilica') >= 0 || v.indexOf('santuario') >= 0) return 'iglesia';
-                if (v.indexOf('monum') >= 0 || v.indexOf('castillo') >= 0 || v.indexOf('castell') >= 0 || v.indexOf('torre') >= 0 || v.indexOf('palacio') >= 0) return 'monumento';
+                if (v.indexOf('monum') >= 0 || v.indexOf('castillo') >= 0 || v.indexOf('iglesia') >= 0 || v.indexOf('ermita') >= 0 || v.indexOf('catedral') >= 0 || v.indexOf('monasterio') >= 0) return 'monumento';
                 if (v.indexOf('inter') >= 0) return 'interes';
                 if (v.indexOf('casa') >= 0 || v.indexOf('home') >= 0) return 'casa';
                 if (v.indexOf('fav') >= 0 || v.indexOf('star') >= 0) return 'favorito';
@@ -7808,96 +7802,25 @@
 
             function mapOsmTagsToCategory(tags) {
                 if (!tags) return 'interes';
-                var nameLow = String(tags.name || tags['name:es'] || tags['name:ca'] || '').toLowerCase();
                 if (tags.tourism === 'caravan_site' || tags.amenity === 'caravan_site') return 'area_ac';
                 if (tags.amenity === 'parking') return null;
                 if (tags.tourism === 'camp_site') return 'camping';
-
-                /* Iglesias, ermitas, catedrales, monasterios, santuarios */
-                var hist = String(tags.historic || '').toLowerCase();
-                var bld = String(tags.building || '').toLowerCase();
-                if (
-                    tags.amenity === 'place_of_worship' ||
-                    hist === 'church' || hist === 'chapel' || hist === 'cathedral' || hist === 'monastery' || hist === 'wayside_shrine' ||
-                    bld === 'church' || bld === 'chapel' || bld === 'cathedral' || bld === 'monastery' ||
-                    /\b(esglesia|església|iglesia|ermita|catedral|monestir|monasterio|basilica|basílica|santuari|santuario|capella|capilla|parroquia|parròquia)\b/.test(nameLow)
-                ) {
-                    return 'iglesia';
-                }
-
-                /* Monumentos arquitectónicos, castillos, murallas, palacios, ruinas, puentes históricos */
-                if (
-                    hist === 'castle' || hist === 'fort' || hist === 'fortress' || hist === 'monument' ||
-                    hist === 'memorial' || hist === 'ruins' || hist === 'archaeological_site' || hist === 'manor' ||
-                    hist === 'palace' || hist === 'tower' || hist === 'aqueduct' || hist === 'city_gate' ||
-                    hist === 'citywalls' || hist === 'heritage' || Boolean(tags.castle_type) || Boolean(tags.heritage) ||
-                    bld === 'castle' || bld === 'palace' ||
-                    /\b(castell|castillo|torre|muralla|palau|palacio|monument|monumento|ruines|ruinas|aqüeducte|acueducto|pont vell|puente romano)\b/.test(nameLow)
-                ) {
-                    return 'monumento';
-                }
-                if (tags.historic) return 'monumento';
-
-                /* Montaña (cimas y collados) */
-                if (tags.natural === 'peak' || tags.natural === 'saddle' || tags.natural === 'ridge') return 'montana';
-
-                /* Lugares naturales (cascadas, cuevas, lagos, gargantas, reservas naturales, acantilados, playas, bosques) */
-                var nat = String(tags.natural || '').toLowerCase();
-                var wat = String(tags.waterway || '').toLowerCase();
-                var lei = String(tags.leisure || '').toLowerCase();
-                if (
-                    wat === 'waterfall' ||
-                    nat === 'waterfall' || nat === 'cave_entrance' || nat === 'water' || nat === 'spring' ||
-                    nat === 'gorge' || nat === 'cliff' || nat === 'beach' || nat === 'glacier' || nat === 'wetland' ||
-                    tags.boundary === 'national_park' || tags.boundary === 'protected_area' ||
-                    lei === 'nature_reserve' || lei === 'park' ||
-                    /\b(cascada|salt d|gorg|gorga|cova|cueva|estany|llac|lago|embassament|pantano|parc natural|parque natural|reserva natural|congost|desfiladero|font d|fuente)\b/.test(nameLow)
-                ) {
-                    return 'naturaleza';
-                }
-
-                /* Restaurantes y cafeterías */
+                if (tags.natural === 'peak' || tags.natural === 'saddle') return 'montana';
                 if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food' || tags.amenity === 'cafe') return 'restaurante';
-
-                /* Lugares de interés turístico (miradores, museos, atracciones, oficinas turismo, obras de arte) */
-                if (
-                    tags.tourism === 'attraction' || tags.tourism === 'viewpoint' || tags.tourism === 'museum' ||
-                    tags.tourism === 'gallery' || tags.tourism === 'theme_park' || tags.tourism === 'zoo' ||
-                    tags.tourism === 'artwork' || tags.man_made === 'lighthouse' || tags.man_made === 'tower'
-                ) {
-                    return 'interes';
-                }
+                if (tags.historic || tags.amenity === 'place_of_worship') return 'monumento';
+                if (tags.tourism === 'attraction' || tags.tourism === 'viewpoint' || tags.tourism === 'museum' || tags.leisure === 'park') return 'interes';
                 return 'interes';
             }
 
             function mapNominatimItemToCategory(item) {
                 var cls = String(item.class || item.category || '').toLowerCase();
                 var typ = String(item.type || '').toLowerCase();
-                var nameLow = String(item.name || item.display_name || '').toLowerCase();
                 if (typ === 'caravan_site') return 'area_ac';
                 if (typ === 'parking') return null;
                 if (typ === 'camp_site') return 'camping';
-                if (
-                    typ === 'place_of_worship' || typ === 'church' || typ === 'chapel' || typ === 'cathedral' || typ === 'monastery' ||
-                    /\b(esglesia|església|iglesia|ermita|catedral|monestir|monasterio|basilica|basílica|santuari|santuario)\b/.test(nameLow)
-                ) {
-                    return 'iglesia';
-                }
-                if (
-                    cls === 'historic' || typ === 'castle' || typ === 'fort' || typ === 'monument' || typ === 'ruins' ||
-                    typ === 'archaeological_site' || typ === 'palace' || typ === 'manor' || typ === 'tower' ||
-                    /\b(castell|castillo|torre|muralla|palau|palacio|monument|monumento)\b/.test(nameLow)
-                ) {
-                    return 'monumento';
-                }
-                if (typ === 'peak' || typ === 'saddle') return 'montana';
-                if (
-                    cls === 'natural' || cls === 'waterway' || typ === 'waterfall' || typ === 'cave_entrance' ||
-                    typ === 'nature_reserve' || typ === 'park' || typ === 'water' || typ === 'beach'
-                ) {
-                    return 'naturaleza';
-                }
+                if (typ === 'peak' || typ === 'saddle' || cls === 'natural') return 'montana';
                 if (typ === 'restaurant' || typ === 'cafe' || typ === 'fast_food') return 'restaurante';
+                if (cls === 'historic' || typ === 'castle' || typ === 'monument' || typ === 'place_of_worship') return 'monumento';
                 return 'interes';
             }
 
@@ -7955,12 +7878,9 @@
 
                 var queries = [
                     { q: 'area autocaravanas', cat: 'area_ac' },
-                    { q: 'castillo monumento', cat: 'monumento' },
-                    { q: 'iglesia ermita monasterio', cat: 'iglesia' },
-                    { q: 'mirador museo atraccion turistica', cat: 'interes' },
-                    { q: 'cascada cueva parque natural lago', cat: 'naturaleza' },
+                    { q: 'camping', cat: 'camping' },
                     { q: 'restaurante', cat: 'restaurante' },
-                    { q: 'camping', cat: 'camping' }
+                    { q: 'monumento mirador museo', cat: 'interes' }
                 ];
 
                 var out = [];
@@ -8006,18 +7926,12 @@
 
             async function fetchOverpassPois(lat, lng, radiusKm) {
                 var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
-                var query = '[out:json][timeout:15];(' +
-                    'nwr["tourism"~"attraction|viewpoint|museum|gallery|artwork|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["amenity"="place_of_worship"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["building"~"church|chapel|cathedral|monastery|castle|palace"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["heritage"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["amenity"~"restaurant|cafe"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["natural"~"peak|saddle|waterfall|cave_entrance|gorge|cliff|beach|spring|water"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["waterway"="waterfall"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["leisure"~"nature_reserve|park"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["boundary"~"national_park|protected_area"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    ');out center 110;';
+                var query = '[out:json][timeout:12];(' +
+                    'nw["tourism"~"attraction|viewpoint|museum|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["amenity"~"restaurant|cafe"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["natural"~"peak|viewpoint"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    ');out center 65;';
 
                 var mirrors = [
                     'https://overpass-api.de/api/interpreter',
