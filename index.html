@@ -2646,7 +2646,8 @@
                 if (c.indexOf('camping') >= 0) return 'camping';
                 if (c.indexOf('rest.') >= 0 || c.indexOf('restaurante') >= 0) return 'restaurante';
                 if (c.indexOf('teleferico') >= 0 || c.indexOf('estany') >= 0 || c.indexOf('pico') >= 0 || c.indexOf('montana') >= 0) return 'montana';
-                if (c.indexOf('monumento') >= 0 || c.indexOf('castillo') >= 0 || c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0 || c.indexOf('romanico') >= 0) return 'monumento';
+                if (c.indexOf('iglesia') >= 0 || c.indexOf('ermita') >= 0 || c.indexOf('catedral') >= 0 || c.indexOf('monasterio') >= 0 || c.indexOf('basilica') >= 0 || c.indexOf('santuario') >= 0) return 'iglesia';
+                if (c.indexOf('monumento') >= 0 || c.indexOf('castillo') >= 0 || c.indexOf('castell') >= 0 || c.indexOf('palacio') >= 0 || c.indexOf('romanico') >= 0) return 'monumento';
                 if (/\bkdd\b|\bquedada\b|\bkedada\b/.test(c)) return 'kdd';
                 return 'otros';
             }
@@ -7786,6 +7787,7 @@
                 radiusKm: 5,
                 tab: 'all',
                 category: 'all',
+                partial: false,
                 items: []
             };
 
@@ -7806,68 +7808,167 @@
                 return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             }
 
-            function mapOsmTagsToCategory(tags) {
-                if (!tags) return 'interes';
-                var nameLow = String(tags.name || tags['name:es'] || tags['name:ca'] || '').toLowerCase();
-                if (tags.tourism === 'caravan_site' || tags.amenity === 'caravan_site') return 'area_ac';
-                if (tags.amenity === 'parking') return null;
-                if (tags.tourism === 'camp_site') return 'camping';
+            function osmHas(list, v) { return list.indexOf(v) >= 0; }
 
-                /* Iglesias, ermitas, catedrales, monasterios, santuarios */
+            var OSM_CHURCH_HIST = ['church', 'chapel', 'cathedral', 'monastery', 'abbey', 'convent', 'wayside_shrine', 'wayside_chapel', 'temple'];
+            var OSM_CHURCH_BLD = ['church', 'chapel', 'cathedral', 'monastery', 'basilica', 'abbey', 'shrine', 'temple', 'mosque', 'synagogue'];
+            var OSM_MONUMENT_HIST = ['castle', 'fort', 'fortress', 'manor', 'palace', 'tower', 'city_gate', 'citywalls', 'aqueduct',
+                'archaeological_site', 'ruins', 'monument', 'memorial', 'building', 'bridge', 'tomb', 'battlefield', 'yes', 'heritage'];
+            var OSM_NAT_PLACES = ['waterfall', 'cave_entrance', 'gorge', 'cliff', 'beach', 'spring', 'hot_spring', 'geyser', 'glacier', 'wetland', 'arch', 'water'];
+            var RX_CHURCH_NAME = /\b(esglesia|església|iglesia|ermita|catedral|monestir|monasterio|basilica|basílica|santuari|santuario|capella|capilla|parroquia|parròquia|abadia|abadía|convento)\b/;
+            var RX_MONUMENT_NAME = /\b(castell|castillo|torre|muralla|palau|palacio|monument|monumento|ruines|ruinas|aqüeducte|acueducto|alcazaba|alcázar|fortaleza|fortalesa)\b/;
+
+            function mapOsmTagsToCategory(tags) {
+                if (!tags) return null;
+                var nameLow = String(tags.name || tags['name:es'] || tags['name:ca'] || '').toLowerCase();
+                var tour = String(tags.tourism || '').toLowerCase();
+                var amen = String(tags.amenity || '').toLowerCase();
                 var hist = String(tags.historic || '').toLowerCase();
                 var bld = String(tags.building || '').toLowerCase();
-                if (
-                    tags.amenity === 'place_of_worship' ||
-                    hist === 'church' || hist === 'chapel' || hist === 'cathedral' || hist === 'monastery' || hist === 'wayside_shrine' ||
-                    bld === 'church' || bld === 'chapel' || bld === 'cathedral' || bld === 'monastery' ||
-                    /\b(esglesia|església|iglesia|ermita|catedral|monestir|monasterio|basilica|basílica|santuari|santuario|capella|capilla|parroquia|parròquia)\b/.test(nameLow)
-                ) {
-                    return 'iglesia';
-                }
-
-                /* Monumentos arquitectónicos, castillos, murallas, palacios, ruinas, puentes históricos */
-                if (
-                    hist === 'castle' || hist === 'fort' || hist === 'fortress' || hist === 'monument' ||
-                    hist === 'memorial' || hist === 'ruins' || hist === 'archaeological_site' || hist === 'manor' ||
-                    hist === 'palace' || hist === 'tower' || hist === 'aqueduct' || hist === 'city_gate' ||
-                    hist === 'citywalls' || hist === 'heritage' || Boolean(tags.castle_type) || Boolean(tags.heritage) ||
-                    bld === 'castle' || bld === 'palace' ||
-                    /\b(castell|castillo|torre|muralla|palau|palacio|monument|monumento|ruines|ruinas|aqüeducte|acueducto|pont vell|puente romano)\b/.test(nameLow)
-                ) {
-                    return 'monumento';
-                }
-                if (tags.historic) return 'monumento';
-
-                /* Montaña (cimas y collados) */
-                if (tags.natural === 'peak' || tags.natural === 'saddle' || tags.natural === 'ridge') return 'montana';
-
-                /* Lugares naturales (cascadas, cuevas, lagos, gargantas, reservas naturales, acantilados, playas, bosques) */
                 var nat = String(tags.natural || '').toLowerCase();
                 var wat = String(tags.waterway || '').toLowerCase();
                 var lei = String(tags.leisure || '').toLowerCase();
+                var man = String(tags.man_made || '').toLowerCase();
+                var bnd = String(tags.boundary || '').toLowerCase();
+
+                if (tour === 'caravan_site' || amen === 'caravan_site') return 'area_ac';
+                if (amen === 'parking') return null;
+                if (tour === 'camp_site') return 'camping';
+                /* Antes que nada: un restaurante llamado "Mesón del Castillo" no es un castillo */
+                if (amen === 'restaurant' || amen === 'fast_food' || amen === 'cafe') return 'restaurante';
+
+                /* Iglesias, ermitas, catedrales, monasterios, santuarios */
+                if (amen === 'place_of_worship' || osmHas(OSM_CHURCH_HIST, hist) || osmHas(OSM_CHURCH_BLD, bld)) return 'iglesia';
+
+                /* Monumentos arquitectónicos: castillos, torres, murallas, palacios, ruinas, puentes, faros, molinos... */
                 if (
-                    wat === 'waterfall' ||
-                    nat === 'waterfall' || nat === 'cave_entrance' || nat === 'water' || nat === 'spring' ||
-                    nat === 'gorge' || nat === 'cliff' || nat === 'beach' || nat === 'glacier' || nat === 'wetland' ||
-                    tags.boundary === 'national_park' || tags.boundary === 'protected_area' ||
-                    lei === 'nature_reserve' || lei === 'park' ||
-                    /\b(cascada|salt d|gorg|gorga|cova|cueva|estany|llac|lago|embassament|pantano|parc natural|parque natural|reserva natural|congost|desfiladero|font d|fuente)\b/.test(nameLow)
+                    osmHas(OSM_MONUMENT_HIST, hist) || bld === 'castle' || bld === 'palace' ||
+                    Boolean(tags.castle_type) || Boolean(tags.heritage) ||
+                    man === 'lighthouse' || man === 'windmill' || man === 'watermill' || man === 'obelisk' || man === 'tower'
+                ) {
+                    return 'monumento';
+                }
+                if (hist) return 'monumento';
+
+                /* Montaña */
+                if (nat === 'peak' || nat === 'saddle' || nat === 'volcano' || nat === 'ridge') return 'montana';
+
+                /* Lugares naturales */
+                if (
+                    wat === 'waterfall' || osmHas(OSM_NAT_PLACES, nat) || Boolean(tags.geological) ||
+                    bnd === 'national_park' || bnd === 'protected_area' || lei === 'nature_reserve'
                 ) {
                     return 'naturaleza';
                 }
 
-                /* Restaurantes y cafeterías */
-                if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food' || tags.amenity === 'cafe') return 'restaurante';
-
-                /* Lugares de interés turístico (miradores, museos, atracciones, oficinas turismo, obras de arte) */
-                if (
-                    tags.tourism === 'attraction' || tags.tourism === 'viewpoint' || tags.tourism === 'museum' ||
-                    tags.tourism === 'gallery' || tags.tourism === 'theme_park' || tags.tourism === 'zoo' ||
-                    tags.tourism === 'artwork' || tags.man_made === 'lighthouse' || tags.man_made === 'tower'
-                ) {
+                /* Lugares de interés (miradores, museos, atracciones...) */
+                if (tour === 'attraction' || tour === 'viewpoint' || tour === 'museum' || tour === 'gallery' ||
+                    tour === 'theme_park' || tour === 'zoo' || tour === 'aquarium') {
                     return 'interes';
                 }
-                return 'interes';
+
+                /* Último recurso: el nombre */
+                if (RX_CHURCH_NAME.test(nameLow)) return 'iglesia';
+                if (RX_MONUMENT_NAME.test(nameLow)) return 'monumento';
+                return null;
+            }
+
+            /* Etiqueta legible del tipo concreto: "Castillo", "Cascada", "Ermita"... */
+            function osmSubtypeLabel(tags, cat) {
+                if (!tags) return '';
+                var nameLow = String(tags.name || '').toLowerCase();
+                var hist = String(tags.historic || '').toLowerCase();
+                var bld = String(tags.building || '').toLowerCase();
+                var nat = String(tags.natural || '').toLowerCase();
+                var tour = String(tags.tourism || '').toLowerCase();
+                var man = String(tags.man_made || '').toLowerCase();
+                var bnd = String(tags.boundary || '').toLowerCase();
+                var rel = String(tags.religion || '').toLowerCase();
+                var map;
+
+                if (cat === 'iglesia') {
+                    if (rel === 'muslim') return 'Mezquita';
+                    if (rel === 'jewish') return 'Sinagoga';
+                    if (/\b(catedral|cathedral)\b/.test(nameLow) || hist === 'cathedral' || bld === 'cathedral') return 'Catedral';
+                    if (/\b(basilica|basílica)\b/.test(nameLow) || bld === 'basilica') return 'Basílica';
+                    if (/\b(monestir|monasterio|convento|abadia|abadía)\b/.test(nameLow) || hist === 'monastery' || hist === 'abbey' || hist === 'convent' || bld === 'monastery' || bld === 'abbey') return 'Monasterio / Abadía';
+                    if (/\b(santuari|santuario)\b/.test(nameLow) || bld === 'shrine') return 'Santuario';
+                    if (/\b(ermita)\b/.test(nameLow)) return 'Ermita';
+                    if (/\b(capella|capilla)\b/.test(nameLow) || hist === 'chapel' || hist === 'wayside_chapel' || bld === 'chapel') return 'Capilla';
+                    if (hist === 'wayside_shrine') return 'Humilladero / Hornacina';
+                    return 'Iglesia';
+                }
+                if (cat === 'monumento') {
+                    map = { castle: 'Castillo', fort: 'Fortaleza', fortress: 'Fortaleza', manor: 'Casa señorial', palace: 'Palacio', tower: 'Torre',
+                            city_gate: 'Puerta de ciudad', citywalls: 'Muralla', aqueduct: 'Acueducto', archaeological_site: 'Yacimiento arqueológico',
+                            ruins: 'Ruinas', monument: 'Monumento', memorial: 'Memorial', building: 'Edificio histórico', bridge: 'Puente histórico',
+                            tomb: 'Tumba / Dolmen', battlefield: 'Campo de batalla' };
+                    if (map[hist]) return map[hist];
+                    if (bld === 'castle') return 'Castillo';
+                    if (bld === 'palace') return 'Palacio';
+                    if (tags.castle_type) return 'Castillo';
+                    if (man === 'lighthouse') return 'Faro';
+                    if (man === 'windmill') return 'Molino de viento';
+                    if (man === 'watermill') return 'Molino de agua';
+                    if (man === 'obelisk') return 'Obelisco';
+                    if (man === 'tower') return String(tags['tower:type'] || '') === 'bell_tower' ? 'Campanario' : 'Torre';
+                    if (/\b(castell|castillo)\b/.test(nameLow)) return 'Castillo';
+                    if (/\b(torre)\b/.test(nameLow)) return 'Torre';
+                    if (/\b(palau|palacio)\b/.test(nameLow)) return 'Palacio';
+                    if (/\b(muralla)\b/.test(nameLow)) return 'Muralla';
+                    return tags.heritage ? 'Patrimonio histórico' : 'Monumento';
+                }
+                if (cat === 'naturaleza') {
+                    if (tags.waterway === 'waterfall' || nat === 'waterfall') return 'Cascada';
+                    map = { cave_entrance: 'Cueva', gorge: 'Garganta / Desfiladero', cliff: 'Acantilado', beach: 'Playa', spring: 'Fuente / Manantial',
+                            hot_spring: 'Aguas termales', geyser: 'Géiser', glacier: 'Glaciar', wetland: 'Humedal', arch: 'Arco natural' };
+                    if (map[nat]) return map[nat];
+                    if (nat === 'water') {
+                        var w = String(tags.water || '').toLowerCase();
+                        if (w === 'reservoir') return 'Embalse';
+                        if (w === 'lagoon') return 'Laguna';
+                        return 'Lago / Agua';
+                    }
+                    if (bnd === 'national_park') return 'Parque nacional';
+                    if (bnd === 'protected_area') return 'Espacio protegido';
+                    if (tags.leisure === 'nature_reserve') return 'Reserva natural';
+                    if (tags.geological) return 'Punto geológico';
+                    return 'Lugar natural';
+                }
+                if (cat === 'montana') {
+                    map = { peak: 'Cima', saddle: 'Collado', volcano: 'Volcán', ridge: 'Cresta' };
+                    return map[nat] || 'Montaña';
+                }
+                if (cat === 'interes') {
+                    map = { viewpoint: 'Mirador', museum: 'Museo', gallery: 'Galería de arte', attraction: 'Atracción turística',
+                            theme_park: 'Parque temático', zoo: 'Zoo', aquarium: 'Acuario' };
+                    return map[tour] || '';
+                }
+                return '';
+            }
+
+            function osmIsNotable(tags, cat) {
+                if (!tags) return false;
+                if (cat === 'restaurante' || cat === 'camping' || cat === 'area_ac') return false;
+                return Boolean(tags.wikidata || tags.wikipedia || tags.heritage);
+            }
+
+            /* Quita duplicados: mismo nombre a menos de 300 m (p. ej. nodo + edificio de la misma iglesia) */
+            function dedupePois(list) {
+                var norm = function (n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+                var sorted = list.slice().sort(function (a, b) { return (b.notable ? 1 : 0) - (a.notable ? 1 : 0); });
+                var byName = {};
+                var out = [];
+                sorted.forEach(function (it) {
+                    var k = norm(it.name);
+                    var arr = byName[k] || (byName[k] = []);
+                    for (var i = 0; i < arr.length; i++) {
+                        if (haversineKm(arr[i].lat, arr[i].lng, it.lat, it.lng) < 0.3) return;
+                    }
+                    arr.push(it);
+                    out.push(it);
+                });
+                return out;
             }
 
             function mapNominatimItemToCategory(item) {
@@ -7953,21 +8054,30 @@
                 var dLng = radiusKm / (111.32 * cosLat);
                 var viewbox = (lng - dLng).toFixed(5) + ',' + (lat + dLat).toFixed(5) + ',' + (lng + dLng).toFixed(5) + ',' + (lat - dLat).toFixed(5);
 
+                /* Una palabra por consulta: Nominatim la interpreta como tipo de lugar ("castillo" -> historic=castle) */
                 var queries = [
-                    { q: 'area autocaravanas', cat: 'area_ac' },
-                    { q: 'castillo monumento', cat: 'monumento' },
-                    { q: 'iglesia ermita monasterio', cat: 'iglesia' },
-                    { q: 'mirador museo atraccion turistica', cat: 'interes' },
-                    { q: 'cascada cueva parque natural lago', cat: 'naturaleza' },
-                    { q: 'restaurante', cat: 'restaurante' },
-                    { q: 'camping', cat: 'camping' }
+                    { q: 'castillo', cat: 'monumento', sub: 'Castillo' },
+                    { q: 'palacio', cat: 'monumento', sub: 'Palacio' },
+                    { q: 'torre', cat: 'monumento', sub: 'Torre' },
+                    { q: 'iglesia', cat: 'iglesia', sub: 'Iglesia' },
+                    { q: 'ermita', cat: 'iglesia', sub: 'Ermita' },
+                    { q: 'monasterio', cat: 'iglesia', sub: 'Monasterio / Abadía' },
+                    { q: 'mirador', cat: 'interes', sub: 'Mirador' },
+                    { q: 'museo', cat: 'interes', sub: 'Museo' },
+                    { q: 'cascada', cat: 'naturaleza', sub: 'Cascada' },
+                    { q: 'cueva', cat: 'naturaleza', sub: 'Cueva' },
+                    { q: 'lago', cat: 'naturaleza', sub: 'Lago / Agua' },
+                    { q: 'parque natural', cat: 'naturaleza', sub: 'Parque natural' },
+                    { q: 'area autocaravanas', cat: 'area_ac', sub: '' },
+                    { q: 'camping', cat: 'camping', sub: '' },
+                    { q: 'restaurante', cat: 'restaurante', sub: '' }
                 ];
 
                 var out = [];
-                var seen = new Set();
                 for (var qi = 0; qi < queries.length; qi++) {
+                    if (qi > 0) await new Promise(function (r) { setTimeout(r, 650); }); /* política de uso de Nominatim: ~1 petición/s */
                     try {
-                        var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&bounded=1&limit=12&viewbox=' +
+                        var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&bounded=1&limit=15&viewbox=' +
                             encodeURIComponent(viewbox) + '&q=' + encodeURIComponent(queries[qi].q) + '&accept-language=es';
                         var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
                         if (!res.ok) continue;
@@ -7981,17 +8091,18 @@
                             if (dist > radiusKm) continue;
                             var rawName = (it.name || (it.display_name ? it.display_name.split(',')[0] : '')).trim();
                             if (!rawName) continue;
-                            var dedup = rawName.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
-                            if (seen.has(dedup)) continue;
-                            seen.add(dedup);
+                            var nomCat = mapNominatimItemToCategory(it) || queries[qi].cat;
+                            /* La consulta manda cuando es de patrimonio/naturaleza; el nombre solo afina */
+                            if (queries[qi].cat !== 'interes' && nomCat === 'interes') nomCat = queries[qi].cat;
+                            if (nomCat === 'parking') continue;
                             var addrParts = it.display_name ? it.display_name.split(',').slice(1, 3).join(',').trim() : '';
-                            var nomCat = queries[qi].cat === 'interes' ? mapNominatimItemToCategory(it) : queries[qi].cat;
-                            if (!nomCat) continue;
                             out.push({
                                 key: 'nom_' + (it.place_id || (qi + '_' + i)),
                                 source: 'poi',
                                 name: rawName,
                                 category: nomCat,
+                                subtype: nomCat === queries[qi].cat ? queries[qi].sub : '',
+                                notable: false,
                                 lat: pLat,
                                 lng: pLng,
                                 distanceKm: dist,
@@ -8001,42 +8112,85 @@
                         }
                     } catch (e) {}
                 }
-                return out;
+                return dedupePois(out);
+            }
+
+            /* Cada categoría tiene su propio cupo: así los restaurantes o las fuentes nunca
+               desplazan a monumentos, iglesias o lugares naturales (antes: 110 resultados mezclados). */
+            var OVERPASS_GROUPS = {
+                patrimonio: [
+                    { limit: 300, filters: [
+                        '["historic"~"^(castle|fort|fortress|manor|palace|tower|city_gate|citywalls|aqueduct|archaeological_site|ruins|monument|building|bridge|tomb|battlefield|yes)$"]["name"]',
+                        '["historic"="memorial"]["name"]["wikidata"]',
+                        '["building"~"^(castle|palace)$"]["name"]',
+                        '["castle_type"]["name"]',
+                        '["heritage"]["name"]',
+                        '["man_made"~"^(lighthouse|windmill|watermill|obelisk)$"]["name"]',
+                        '["man_made"="tower"]["name"]["tower:type"~"^(observation|bell_tower|watchtower|defensive)$"]'
+                    ] },
+                    { limit: 300, filters: [
+                        '["amenity"="place_of_worship"]["name"]',
+                        '["building"~"^(church|chapel|cathedral|monastery|basilica|abbey|shrine)$"]["name"]',
+                        '["historic"~"^(church|chapel|cathedral|monastery|abbey|convent|wayside_shrine|wayside_chapel)$"]["name"]'
+                    ] },
+                    { limit: 200, filters: [
+                        '["tourism"~"^(attraction|viewpoint|museum|gallery|theme_park|zoo|aquarium)$"]["name"]'
+                    ] }
+                ],
+                entorno: [
+                    { limit: 250, filters: [
+                        '["natural"~"^(waterfall|cave_entrance|gorge|cliff|beach|hot_spring|geyser|glacier|wetland|arch)$"]["name"]',
+                        '["waterway"="waterfall"]["name"]',
+                        '["natural"="water"]["name"]["water"!~"^(pond|basin|canal|river|stream|moat|wastewater|reflecting_pool|fountain|ditch|drain|lock|pool)$"]',
+                        '["leisure"="nature_reserve"]["name"]',
+                        '["boundary"~"^(national_park|protected_area)$"]["name"]',
+                        '["geological"]["name"]'
+                    ] },
+                    { limit: 40, filters: [ '["natural"="spring"]["name"]["wikidata"]' ] },
+                    { limit: 100, filters: [ '["natural"~"^(peak|volcano)$"]["name"]' ] },
+                    { limit: 50, filters: [ '["amenity"~"^(restaurant|cafe)$"]["name"]' ] },
+                    { limit: 60, filters: [ '["tourism"~"^(camp_site|caravan_site)$"]["name"]' ] }
+                ]
+            };
+
+            function buildOverpassQuery(groupName, radiusMeters, lat, lng) {
+                var around = '(around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ')';
+                var q = '[out:json][timeout:25][maxsize:67108864];';
+                OVERPASS_GROUPS[groupName].forEach(function (set, i) {
+                    q += '(' + set.filters.map(function (f) { return 'nwr' + f + around + ';'; }).join('') + ')->.s' + i + ';.s' + i + ' out center ' + set.limit + ';';
+                });
+                return q;
             }
 
             async function fetchOverpassPois(lat, lng, radiusKm) {
                 var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
-                var query = '[out:json][timeout:15];(' +
-                    'nwr["tourism"~"attraction|viewpoint|museum|gallery|artwork|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["amenity"="place_of_worship"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["building"~"church|chapel|cathedral|monastery|castle|palace"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["heritage"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["amenity"~"restaurant|cafe"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["natural"~"peak|saddle|waterfall|cave_entrance|gorge|cliff|beach|spring|water"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["waterway"="waterfall"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["leisure"~"nature_reserve|park"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["boundary"~"national_park|protected_area"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    ');out center 110;';
+                var timeoutMs = Math.round(12000 + radiusKm * 500);
 
                 var mirrors = [
                     'https://overpass-api.de/api/interpreter',
                     'https://overpass.kumi.systems/api/interpreter',
+                    'https://overpass.private.coffee/api/interpreter',
                     'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
                 ];
 
-                var elements = null;
-                for (var m = 0; m < mirrors.length; m++) {
-                    elements = await queryOverpassMirror(mirrors[m], query, 8500);
-                    if (elements !== null) break;
+                async function runGroup(groupName) {
+                    var query = buildOverpassQuery(groupName, radiusMeters, lat, lng);
+                    for (var m = 0; m < mirrors.length; m++) {
+                        var els = await queryOverpassMirror(mirrors[m], query, timeoutMs);
+                        if (els !== null) return els;
+                    }
+                    return null;
                 }
 
-                if (!elements) {
+                /* Dos consultas en paralelo: patrimonio (monumentos/iglesias/interés) y entorno (naturaleza/montaña/servicios) */
+                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno')]);
+                zoneState.partial = (results[0] === null) !== (results[1] === null);
+                if (results[0] === null && results[1] === null) {
                     return await fetchNominatimFallbackPois(lat, lng, radiusKm);
                 }
+                var elements = [].concat(results[0] || [], results[1] || []);
 
                 var out = [];
-                var seen = new Set();
                 for (var i = 0; i < elements.length; i++) {
                     var el = elements[i];
                     var tags = el.tags || {};
@@ -8047,9 +8201,6 @@
                     if (typeof pLat !== 'number' || typeof pLng !== 'number') continue;
                     var dist = haversineKm(lat, lng, pLat, pLng);
                     if (dist > radiusKm) continue;
-                    var dedupKey = name.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
-                    if (seen.has(dedupKey)) continue;
-                    seen.add(dedupKey);
                     var poiCat = mapOsmTagsToCategory(tags);
                     if (!poiCat) continue;
                     out.push({
@@ -8057,6 +8208,8 @@
                         source: 'poi',
                         name: name,
                         category: poiCat,
+                        subtype: osmSubtypeLabel(tags, poiCat),
+                        notable: osmIsNotable(tags, poiCat),
                         lat: pLat,
                         lng: pLng,
                         distanceKm: dist,
@@ -8065,13 +8218,30 @@
                     });
                 }
 
+                out = dedupePois(out);
                 if (out.length === 0) {
                     return await fetchNominatimFallbackPois(lat, lng, radiusKm);
                 }
                 return out;
             }
 
+            function updateZoneChipCounts() {
+                var counts = { all: 0 };
+                zoneState.items.forEach(function (it) {
+                    if (zoneState.tab === 'saved' && it.source !== 'saved') return;
+                    if (zoneState.tab === 'poi' && it.source !== 'poi') return;
+                    counts.all++;
+                    counts[it.category] = (counts[it.category] || 0) + 1;
+                });
+                document.querySelectorAll('.zone-cat-chip').forEach(function (ch) {
+                    if (!ch.dataset.baseLabel) ch.dataset.baseLabel = ch.textContent.trim();
+                    var c = counts[ch.dataset.zoneCat] || 0;
+                    ch.textContent = ch.dataset.baseLabel + (c ? ' · ' + c : '');
+                });
+            }
+
             function updateZoneExplanation(savedCount, poiCount, searching) {
+                updateZoneChipCounts();
                 var statusEl = $('zonePoiStatusText');
                 var detailEl = $('zonePoiDetailText');
                 if (statusEl) {
@@ -8083,7 +8253,8 @@
                 if (detailEl) {
                     var vistaLabel = zoneState.tab === 'saved' ? 'Mis sitios' : (zoneState.tab === 'poi' ? 'Interés zona' : 'Todos');
                     var catInfo = zoneState.category === 'all' ? { label: 'Todas las categorías' } : getCategoryById(zoneState.category);
-                    var msg = 'Radio de búsqueda: ' + zoneState.radiusKm + ' km · Pestaña: ' + vistaLabel + ' · Interés: ' + catInfo.label + '.';
+                    var msg = 'Radio de búsqueda: ' + zoneState.radiusKm + ' km · Pestaña: ' + vistaLabel + ' · Interés: ' + catInfo.label + '. ⭐ = destacado (Wikipedia/Wikidata o patrimonio protegido).';
+                    if (zoneState.partial) msg += ' ⚠ Resultados parciales: el servidor estaba saturado, vuelve a elegir el radio para repetir.';
                     detailEl.textContent = msg;
                 }
             }
@@ -8113,8 +8284,8 @@
 
                     return '<button type="button" data-zone-focus-lat="' + it.lat + '" data-zone-focus-lng="' + it.lng + '" data-zone-saved-id="' + (it.id || '') + '" data-zone-name="' + escapeAttr(it.name) + '" class="zone-focus-btn w-full text-left px-4 py-2.5 hover:bg-black/5 flex items-center gap-3">' +
                         '<span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-xl" style="background:' + cat.color + '18">' + cat.icon + '</span>' +
-                        '<div class="min-w-0 flex-1"><div class="text-[14.5px] font-bold text-gray-900 truncate">' + escapeHtml(it.name) + '</div>' +
-                        '<div class="text-[12px] text-gray-500 truncate">' + escapeHtml(cat.label) + escapeHtml(savedTag) + ' · <strong>' + distText + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div></div>' +
+                        '<div class="min-w-0 flex-1"><div class="text-[14.5px] font-bold text-gray-900 truncate">' + escapeHtml(it.name) + (it.notable ? ' <span title="Destacado">⭐</span>' : '') + '</div>' +
+                        '<div class="text-[12px] text-gray-500 truncate">' + escapeHtml(it.subtype || cat.label) + escapeHtml(savedTag) + ' · <strong>' + distText + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div></div>' +
                     '</button>';
                 }).join('');
 
@@ -8144,6 +8315,7 @@
             async function loadZoneItems() {
                 if (zoneState.lat === null || zoneState.lng === null) return;
                 var zTk = ++zoneLoadToken;
+                zoneState.partial = false;
                 if ((!Array.isArray(allPlaces) || allPlaces.length === 0) && typeof storageGetAll === 'function') {
                     try {
                         var loaded = await storageGetAll();
