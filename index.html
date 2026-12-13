@@ -2016,6 +2016,8 @@
                             <button type="button" data-zone-cat="montana" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛰️ Montaña</button>
                         </div>
                     </div>
+
+                    <button type="button" id="zoneVisualizeBtn" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform disabled:opacity-60">Visualizar</button>
                 </div>
 
                 <!-- Explicación ampliada sin truncar -->
@@ -4262,8 +4264,7 @@
 
                 pois = (pois || []).sort(function (a, b) { return a.distanceKm - b.distanceKm; }).slice(0, 25);
                 if (!pois.length) {
-                    resultsEl.innerHTML = title + '<div class="p-3.5 text-sm text-gray-500 text-center">No se han encontrado lugares de interés a menos de ' + radiusKm + ' km.</div>';
-                    bindHeader();
+                    resultsEl.classList.add('hidden');
                     return;
                 }
                 resultsEl.innerHTML = title + pois.map(function (it, i) {
@@ -7190,8 +7191,17 @@
                             var active = parseFloat(el.dataset.zoneRadius) === zoneState.radiusKm;
                             el.className = 'zone-radius-btn py-1.5 px-1 rounded-lg text-[11px] font-bold whitespace-nowrap text-center ' + (active ? 'bg-[#007AFF] text-white' : 'bg-gray-100 text-gray-700');
                         });
-                        loadZoneItems();
                     });
+                });
+                on('zoneVisualizeBtn', 'click', async function () {
+                    var vb = $('zoneVisualizeBtn');
+                    if (vb) { vb.disabled = true; vb.textContent = 'Buscando...'; }
+                    zoneState.searched = true;
+                    try { await loadZoneItems(); } finally {
+                        if (vb) { vb.disabled = false; vb.textContent = 'Visualizar'; }
+                        var st = $('zonePoiStatus');
+                        if (st && st.scrollIntoView) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                 });
                 document.querySelectorAll('.zone-tab-btn').forEach(function (tb) {
                     tb.addEventListener('click', function () {
@@ -7916,6 +7926,7 @@
             }
 
             function updateZoneExplanation(savedCount, poiCount, searching) {
+                if (!zoneState.searched) return;
                 var statusEl = $('zonePoiStatusText');
                 var detailEl = $('zonePoiDetailText');
                 if (statusEl) {
@@ -7927,9 +7938,6 @@
                     var vistaLabel = zoneState.tab === 'saved' ? 'Mis sitios' : (zoneState.tab === 'poi' ? 'Interés zona' : 'Todos');
                     var catInfo = zoneState.category === 'all' ? { label: 'Todas las categorías' } : getCategoryById(zoneState.category);
                     var msg = 'Radio de búsqueda: ' + zoneState.radiusKm + ' km · Pestaña: ' + vistaLabel + ' · Interés: ' + catInfo.label + '.';
-                    if (!searching && zoneState.tab === 'saved' && savedCount === 0) {
-                        msg += ' No hay sitios tuyos guardados en este radio; selecciona "Todos" o "Interés zona" para ver los lugares cercanos.';
-                    }
                     detailEl.textContent = msg;
                 }
             }
@@ -7945,13 +7953,7 @@
                     return true;
                 }).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
 
-                if (!filtered.length) {
-                    var emptyText = (zoneState.tab === 'saved')
-                        ? 'No se han encontrado sitios tuyos guardados dentro de ' + zoneState.radiusKm + ' km. Cambia a "Todos" o "Interés zona".'
-                        : 'No se han encontrado sitios con este radio o tipo de interés. Prueba ampliando los kilómetros o eligiendo "Todos".';
-                    listEl.innerHTML = '<div class="bg-white rounded-2xl p-4 text-center text-[13px] text-gray-600 border border-gray-200/60 leading-relaxed">' + escapeHtml(emptyText) + '</div>';
-                    return;
-                }
+                if (!filtered.length) { listEl.innerHTML = ''; return; }
 
                 listEl.innerHTML = filtered.map(function (it) {
                     var cat = getCategoryById(it.category);
@@ -8037,8 +8039,12 @@
                 if ($('zonePoiSubtitle')) {
                     $('zonePoiSubtitle').textContent = (lbl ? (lbl + ' · ') : '') + formatCoords(nLat, nLng);
                 }
+                zoneState.items = [];
+                zoneState.searched = false;
+                if ($('zonePoiList')) $('zonePoiList').innerHTML = '';
+                if ($('zonePoiStatusText')) $('zonePoiStatusText').innerHTML = '<div>Elige radio y tipo y pulsa «Visualizar».</div>';
+                if ($('zonePoiDetailText')) $('zonePoiDetailText').textContent = '';
                 openOverlay('zonePoiModal');
-                loadZoneItems();
             }
 
             if (document.readyState !== 'loading') boot();
