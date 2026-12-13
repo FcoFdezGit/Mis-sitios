@@ -2008,7 +2008,6 @@
                         <div id="zoneCategoryChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                             <button type="button" data-zone-cat="all" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#104191] text-white shrink-0">Todos</button>
                             <button type="button" data-zone-cat="area_ac" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🚐 Áreas AC</button>
-                            <button type="button" data-zone-cat="parking" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🅿️ Parkings</button>
                             <button type="button" data-zone-cat="camping" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛺ Campings</button>
                             <button type="button" data-zone-cat="restaurante" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🍽️ Restaurantes</button>
                             <button type="button" data-zone-cat="monumento" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏰 Monumentos</button>
@@ -7707,7 +7706,7 @@
             function mapOsmTagsToCategory(tags) {
                 if (!tags) return 'interes';
                 if (tags.tourism === 'caravan_site' || tags.amenity === 'caravan_site') return 'area_ac';
-                if (tags.amenity === 'parking') return 'parking';
+                if (tags.amenity === 'parking') return null;
                 if (tags.tourism === 'camp_site') return 'camping';
                 if (tags.natural === 'peak' || tags.natural === 'saddle') return 'montana';
                 if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food' || tags.amenity === 'cafe') return 'restaurante';
@@ -7720,7 +7719,7 @@
                 var cls = String(item.class || item.category || '').toLowerCase();
                 var typ = String(item.type || '').toLowerCase();
                 if (typ === 'caravan_site') return 'area_ac';
-                if (typ === 'parking') return 'parking';
+                if (typ === 'parking') return null;
                 if (typ === 'camp_site') return 'camping';
                 if (typ === 'peak' || typ === 'saddle' || cls === 'natural') return 'montana';
                 if (typ === 'restaurant' || typ === 'cafe' || typ === 'fast_food') return 'restaurante';
@@ -7783,7 +7782,6 @@
                 var queries = [
                     { q: 'area autocaravanas', cat: 'area_ac' },
                     { q: 'camping', cat: 'camping' },
-                    { q: 'parking', cat: 'parking' },
                     { q: 'restaurante', cat: 'restaurante' },
                     { q: 'monumento mirador museo', cat: 'interes' }
                 ];
@@ -7810,11 +7808,13 @@
                             if (seen.has(dedup)) continue;
                             seen.add(dedup);
                             var addrParts = it.display_name ? it.display_name.split(',').slice(1, 3).join(',').trim() : '';
+                            var nomCat = queries[qi].cat === 'interes' ? mapNominatimItemToCategory(it) : queries[qi].cat;
+                            if (!nomCat) continue;
                             out.push({
                                 key: 'nom_' + (it.place_id || (qi + '_' + i)),
                                 source: 'poi',
                                 name: rawName,
-                                category: queries[qi].cat === 'interes' ? mapNominatimItemToCategory(it) : queries[qi].cat,
+                                category: nomCat,
                                 lat: pLat,
                                 lng: pLng,
                                 distanceKm: dist,
@@ -7832,7 +7832,7 @@
                 var query = '[out:json][timeout:12];(' +
                     'nw["tourism"~"attraction|viewpoint|museum|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
                     'nw["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nw["amenity"~"restaurant|cafe|parking"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["amenity"~"restaurant|cafe"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
                     'nw["natural"~"peak|viewpoint"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
                     ');out center 65;';
 
@@ -7867,11 +7867,13 @@
                     var dedupKey = name.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
                     if (seen.has(dedupKey)) continue;
                     seen.add(dedupKey);
+                    var poiCat = mapOsmTagsToCategory(tags);
+                    if (!poiCat) continue;
                     out.push({
                         key: 'poi_' + (el.type || 'n') + '_' + (el.id || i),
                         source: 'poi',
                         name: name,
-                        category: mapOsmTagsToCategory(tags),
+                        category: poiCat,
                         lat: pLat,
                         lng: pLng,
                         distanceKm: dist,
@@ -7977,9 +7979,10 @@
                 if (navigator.onLine) {
                     var pois = await fetchOverpassPois(zoneState.lat, zoneState.lng, zoneState.radiusKm);
                     if (zTk !== zoneLoadToken) return;
-                    var merged = savedNear.concat(pois).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
+                    var cleanPois = (pois || []).filter(function (x) { return x && x.category !== 'parking'; });
+                    var merged = savedNear.concat(cleanPois).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
                     zoneState.items = merged;
-                    updateZoneExplanation(savedNear.length, pois.length, false);
+                    updateZoneExplanation(savedNear.length, cleanPois.length, false);
                 } else {
                     updateZoneExplanation(savedNear.length, 0, false);
                 }
