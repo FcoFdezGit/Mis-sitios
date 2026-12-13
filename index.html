@@ -1212,8 +1212,8 @@
         </div>
 
         <!-- Controles inferiores flotantes (solo vista Mapa) -->
-        <div id="mapBottomControls" class="fixed left-4 right-4 safe-bottom-controls z-[1000] flex items-end justify-between pointer-events-none">
-            <div class="flex flex-col items-start gap-2 pointer-events-none">
+        <div id="mapBottomControls" class="fixed left-4 right-4 safe-bottom-controls z-[1000] flex items-end justify-between gap-2 pointer-events-none">
+            <div class="flex flex-col items-start gap-2 pointer-events-none min-w-0">
                 <div id="offlineStatusPill" class="hidden pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/95 text-white text-[12px] font-bold shadow-lg backdrop-blur-md">
                     <span>📡</span>
                     <span>Sin cobertura · Modo offline</span>
@@ -1221,6 +1221,10 @@
                 <button id="pendingSyncBtn" type="button" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-amber-800 border border-amber-300 bg-amber-50/95 font-bold text-[12px] shadow-md active:scale-95 transition-transform">
                     <span id="pendingSyncIcon">⏳</span>
                     <span id="pendingSyncLabel">0 pendientes</span>
+                </button>
+                <button id="gpsZoneBtn" type="button" aria-label="Lugar interés en esta zona" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#104191] border border-blue-200/90 bg-white/95 font-bold text-[13px] shadow-lg active:scale-95 transition-all whitespace-nowrap">
+                    <span>🧭</span>
+                    <span>Lugar interés</span>
                 </button>
                 <div id="listPillWrapper" class="ios-glass pointer-events-auto relative flex flex-col items-start justify-center px-3.5 py-2 min-h-[44px] max-w-[calc(100vw-92px)] rounded-[22px] text-gray-900 font-semibold text-[14.5px]">
                     <div id="flagCountryTooltip" role="status" aria-live="polite" class="pointer-events-none absolute left-0 bottom-[calc(100%+8px)] z-[1010] bg-slate-900/92 text-white text-[12.5px] font-bold px-3 py-1.5 rounded-full shadow-lg whitespace-nowrap transition-all duration-200 opacity-0 translate-y-1.5"></div>
@@ -1233,7 +1237,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-col items-end gap-2.5 pointer-events-none relative">
+            <div class="flex flex-col items-end gap-2.5 pointer-events-none relative shrink-0">
                 <div id="layerMenu" class="hidden pointer-events-auto ios-glass rounded-2xl p-2 mb-1 w-44 shadow-xl flex flex-col gap-1">
                     <div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Tipo de mapa</div>
                     <button type="button" data-layer="osm" class="layer-option w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13.5px] font-medium text-gray-800 hover:bg-black/5">
@@ -1256,7 +1260,7 @@
                     <button id="mapZoomOutBtn" type="button" aria-label="Alejar mapa" title="Alejar (−)" class="desktop-zoom-btn">−</button>
                 </div>
 
-                                <button id="toggleLayerMenuBtn" type="button" aria-label="Cambiar tipo de mapa" class="ios-glass pointer-events-auto w-11 h-11 rounded-full text-gray-800 flex items-center justify-center active:scale-90 transition-transform">
+                <button id="toggleLayerMenuBtn" type="button" aria-label="Cambiar tipo de mapa" class="ios-glass pointer-events-auto w-11 h-11 rounded-full text-gray-800 flex items-center justify-center active:scale-90 transition-transform">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9 4.5 9-4.5" />
@@ -1269,11 +1273,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m15.5 0a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z" />
                         <circle cx="12" cy="12" r="2" fill="currentColor" />
                     </svg>
-                </button>
-
-                <button id="gpsZoneBtn" type="button" aria-label="Sitios en esta zona y crear lista" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#104191] border border-blue-200/90 bg-white/95 font-bold text-[12.5px] shadow-lg active:scale-95 transition-all whitespace-nowrap">
-                    <span>🧭</span>
-                    <span>Sitios en zona · Lista</span>
                 </button>
             </div>
         </div>
@@ -1971,64 +1970,61 @@
     </div>
 
     
-    <!-- ==================== MODAL: SITIOS EN ZONA (GUARDADOS + INTERÉS) Y CREAR LISTA ==================== -->
+    <!-- ==================== MODAL: LUGAR INTERÉS (GUARDADOS + PUNTOS DE INTERÉS EN ZONA) ==================== -->
     <div id="zonePoiModal" class="modal-overlay z-[1680]">
         <div id="zonePoiBackdrop" class="sheet-backdrop"></div>
         <div class="sheet-panel max-h-[90dvh]">
             <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <div class="min-w-0 pr-2">
-                    <h2 class="text-[17.5px] font-bold text-gray-900 truncate">Sitios en esta zona</h2>
+                    <h2 class="text-[17.5px] font-bold text-gray-900 truncate">Lugar interés · Zona GPS</h2>
                     <p id="zonePoiSubtitle" class="text-[11.5px] text-gray-500 truncate">Ubicación GPS</p>
                 </div>
                 <button type="button" id="closeZonePoiBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90 shrink-0">✕</button>
             </div>
 
             <div class="p-4 space-y-3 overflow-y-auto safe-sheet-bottom">
-                <!-- Radio y filtro de origen -->
+                <!-- Configuración de kilómetros y tipo de interés -->
                 <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-200/60 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Radio de búsqueda</span>
-                        <div class="flex items-center gap-1" id="zoneRadiusGroup">
-                            <button type="button" data-zone-radius="2" class="zone-radius-btn px-2.5 py-1 rounded-lg text-[11.5px] font-bold bg-gray-100 text-gray-700">2 km</button>
-                            <button type="button" data-zone-radius="5" class="zone-radius-btn px-2.5 py-1 rounded-lg text-[11.5px] font-bold bg-[#007AFF] text-white">5 km</button>
-                            <button type="button" data-zone-radius="10" class="zone-radius-btn px-2.5 py-1 rounded-lg text-[11.5px] font-bold bg-gray-100 text-gray-700">10 km</button>
-                            <button type="button" data-zone-radius="20" class="zone-radius-btn px-2.5 py-1 rounded-lg text-[11.5px] font-bold bg-gray-100 text-gray-700">20 km</button>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Radio (km)</span>
+                        <div class="flex items-center gap-1 flex-wrap justify-end" id="zoneRadiusGroup">
+                            <button type="button" data-zone-radius="1" class="zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700">1 km</button>
+                            <button type="button" data-zone-radius="3" class="zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700">3 km</button>
+                            <button type="button" data-zone-radius="5" class="zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-[#007AFF] text-white">5 km</button>
+                            <button type="button" data-zone-radius="10" class="zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700">10 km</button>
+                            <button type="button" data-zone-radius="20" class="zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-700">20 km</button>
                         </div>
                     </div>
 
                     <div class="bg-gray-100 p-1 rounded-xl grid grid-cols-3 gap-1">
                         <button type="button" id="zoneTabAllBtn" data-zone-tab="all" class="zone-tab-btn py-1.5 rounded-lg text-[12px] font-bold bg-white text-gray-900 shadow-sm">Todos</button>
-                        <button type="button" id="zoneTabSavedBtn" data-zone-tab="saved" class="zone-tab-btn py-1.5 rounded-lg text-[12px] font-semibold text-gray-600">Mis guardados</button>
+                        <button type="button" id="zoneTabSavedBtn" data-zone-tab="saved" class="zone-tab-btn py-1.5 rounded-lg text-[12px] font-semibold text-gray-600">Mis sitios</button>
                         <button type="button" id="zoneTabPoiBtn" data-zone-tab="poi" class="zone-tab-btn py-1.5 rounded-lg text-[12px] font-semibold text-gray-600">Interés zona</button>
                     </div>
+
+                    <div class="space-y-1.5 pt-0.5">
+                        <span class="block text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Filtrar por tipo de interés</span>
+                        <div id="zoneCategoryChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                            <button type="button" data-zone-cat="all" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[#104191] text-white shrink-0">Todos</button>
+                            <button type="button" data-zone-cat="area_ac" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🚐 Áreas AC</button>
+                            <button type="button" data-zone-cat="parking" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🅿️ Parkings</button>
+                            <button type="button" data-zone-cat="camping" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛺ Campings</button>
+                            <button type="button" data-zone-cat="restaurante" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🍽️ Restaurantes</button>
+                            <button type="button" data-zone-cat="monumento" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏰 Monumentos</button>
+                            <button type="button" data-zone-cat="interes" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">🏛️ Interés / Miradores</button>
+                            <button type="button" data-zone-cat="montana" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛰️ Montaña</button>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Estado / cargando -->
-                <div id="zonePoiStatus" class="rounded-2xl px-3.5 py-2.5 bg-blue-50/80 border border-blue-200/70 text-[12px] text-blue-950 font-medium flex items-center justify-between gap-2">
+                <!-- Estado / resumen -->
+                <div id="zonePoiStatus" class="rounded-2xl px-3.5 py-2.5 bg-blue-50/80 border border-blue-200/70 text-[12px] text-blue-950 font-medium">
                     <span id="zonePoiStatusText">Buscando lugares cercanos y puntos de interés...</span>
-                    <button type="button" id="zoneSelectAllBtn" class="text-[11.5px] font-bold text-[#007AFF] shrink-0">Marcar todos</button>
                 </div>
 
-                <!-- Listado de resultados -->
+                <!-- Listado de resultados (solo visualización, sin guardar) -->
                 <div id="zonePoiList" class="space-y-2"></div>
-
-                <!-- Bloque crear lista -->
-                <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200/80 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-600">📋 Crear lista con seleccionados</span>
-                        <span id="zoneSelectedCountBadge" class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-extrabold">0 seleccionados</span>
-                    </div>
-                    <input id="zoneListNameInput" type="text" placeholder="Nombre de la lista / grupo (ej. Ruta zona GPS)" class="w-full px-3 py-2 rounded-xl bg-gray-100/80 text-[13.5px] text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-[#007AFF]/40" />
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" data-zone-dest="pendiente" class="zone-dest-btn py-2 px-2 rounded-xl border-2 border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF] text-[11.5px] font-bold">📌 Pendientes</button>
-                        <button type="button" data-zone-dest="autocaravana" class="zone-dest-btn py-2 px-2 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[11.5px] font-bold">🚐 AC</button>
-                        <button type="button" data-zone-dest="coche" class="zone-dest-btn py-2 px-2 rounded-xl border-2 border-transparent bg-gray-100 text-gray-700 text-[11.5px] font-bold">🚗 Coche</button>
-                    </div>
-                    <button type="button" id="createZoneListBtn" class="w-full py-3 rounded-2xl bg-[#FF9F24] text-white font-bold text-[14.5px] shadow-md active:scale-[0.98] transition-transform">
-                        Crear lista
-                    </button>
-                </div>
             </div>
         </div>
     </div>
@@ -3829,7 +3825,7 @@
                         if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                         if (isManual) {
                             showGpsZoneButton(lat, lng);
-                            showToast(navigator.onLine ? 'Ubicación centrada · Pulsa "Sitios en zona · Lista"' : 'Ubicación GPS fijada (sin cobertura)', 2200);
+                            showToast(navigator.onLine ? 'Ubicación centrada · Pulsa "Lugar interés"' : 'Ubicación GPS fijada (sin cobertura)', 2200);
                         }
                         if (navigator.onLine) {
                             var det = await reverseGeocodeDetails(lat, lng);
@@ -7126,25 +7122,13 @@
                 });
                 on('closeZonePoiBtn', 'click', function () { closeOverlay('zonePoiModal'); });
                 on('zonePoiBackdrop', 'click', function () { closeOverlay('zonePoiModal'); });
-                on('createZoneListBtn', 'click', createListFromZoneSelection);
-                on('zoneSelectAllBtn', 'click', function () {
-                    var visible = zoneState.items.filter(function (it) {
-                        if (zoneState.tab === 'saved') return it.source === 'saved';
-                        if (zoneState.tab === 'poi') return it.source === 'poi';
-                        return true;
-                    });
-                    var allSelected = visible.length > 0 && visible.every(function (it) { return zoneState.selectedKeys.has(it.key); });
-                    if (allSelected) visible.forEach(function (it) { zoneState.selectedKeys.delete(it.key); });
-                    else visible.forEach(function (it) { zoneState.selectedKeys.add(it.key); });
-                    renderZonePoiList();
-                });
                 document.querySelectorAll('.zone-radius-btn').forEach(function (rb) {
                     rb.addEventListener('click', function () {
                         var r = parseFloat(rb.dataset.zoneRadius);
                         if (!isNaN(r)) zoneState.radiusKm = r;
                         document.querySelectorAll('.zone-radius-btn').forEach(function (el) {
                             var active = parseFloat(el.dataset.zoneRadius) === zoneState.radiusKm;
-                            el.className = 'zone-radius-btn px-2.5 py-1 rounded-lg text-[11.5px] font-bold ' + (active ? 'bg-[#007AFF] text-white' : 'bg-gray-100 text-gray-700');
+                            el.className = 'zone-radius-btn px-2 py-1 rounded-lg text-[11px] font-bold ' + (active ? 'bg-[#007AFF] text-white' : 'bg-gray-100 text-gray-700');
                         });
                         loadZoneItems();
                     });
@@ -7159,13 +7143,14 @@
                         renderZonePoiList();
                     });
                 });
-                document.querySelectorAll('.zone-dest-btn').forEach(function (db) {
-                    db.addEventListener('click', function () {
-                        zoneState.dest = db.dataset.zoneDest || 'pendiente';
-                        document.querySelectorAll('.zone-dest-btn').forEach(function (el) {
-                            var active = el.dataset.zoneDest === zoneState.dest;
-                            el.className = 'zone-dest-btn py-2 px-2 rounded-xl border-2 text-[11.5px] font-bold ' + (active ? 'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]' : 'border-transparent bg-gray-100 text-gray-700');
+                document.querySelectorAll('.zone-cat-chip').forEach(function (cb) {
+                    cb.addEventListener('click', function () {
+                        zoneState.category = cb.dataset.zoneCat || 'all';
+                        document.querySelectorAll('.zone-cat-chip').forEach(function (el) {
+                            var active = el.dataset.zoneCat === zoneState.category;
+                            el.className = 'zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] shrink-0 ' + (active ? 'font-bold bg-[#104191] text-white' : 'font-semibold bg-gray-100 text-gray-700');
                         });
+                        renderZonePoiList();
                     });
                 });
 
@@ -7655,15 +7640,14 @@
             }
 
             
-            /* ==================== SITIOS EN ZONA (GUARDADOS + INTERÉS) Y CREAR LISTA ==================== */
+            /* ==================== LUGAR INTERÉS EN ZONA (SOLO VISUALIZACIÓN) ==================== */
             var zoneState = {
                 lat: null,
                 lng: null,
                 radiusKm: 5,
                 tab: 'all',
-                dest: 'pendiente',
-                items: [],
-                selectedKeys: new Set()
+                category: 'all',
+                items: []
             };
 
             function haversineKm(lat1, lng1, lat2, lng2) {
@@ -7717,7 +7701,7 @@
                     'nwr["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
                     'nwr["amenity"~"restaurant|cafe|parking"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
                     'nwr["natural"~"peak|viewpoint"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    ');out center 45;';
+                    ');out center 55;';
 
                 var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10500) : null;
@@ -7768,58 +7752,46 @@
 
             function renderZonePoiList() {
                 var listEl = $('zonePoiList');
-                var badgeEl = $('zoneSelectedCountBadge');
                 if (!listEl) return;
 
                 var filtered = zoneState.items.filter(function (it) {
-                    if (zoneState.tab === 'saved') return it.source === 'saved';
-                    if (zoneState.tab === 'poi') return it.source === 'poi';
+                    if (zoneState.tab === 'saved' && it.source !== 'saved') return false;
+                    if (zoneState.tab === 'poi' && it.source !== 'poi') return false;
+                    if (zoneState.category !== 'all' && it.category !== zoneState.category) return false;
                     return true;
                 }).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
 
-                if (badgeEl) badgeEl.textContent = zoneState.selectedKeys.size + ' seleccionados';
-
                 if (!filtered.length) {
-                    listEl.innerHTML = '<div class="bg-white rounded-2xl p-4 text-center text-[13px] text-gray-500 border border-gray-200/60">No se han encontrado sitios en este radio/filtro. Prueba ampliando a 10 km o 20 km.</div>';
+                    listEl.innerHTML = '<div class="bg-white rounded-2xl p-4 text-center text-[13px] text-gray-500 border border-gray-200/60">No se han encontrado sitios con este radio o categoría. Prueba ampliando los km o seleccionando "Todos".</div>';
                     return;
                 }
 
                 listEl.innerHTML = filtered.map(function (it) {
                     var cat = getCategoryById(it.category);
-                    var checked = zoneState.selectedKeys.has(it.key);
                     var srcLabel = it.source === 'saved'
-                        ? '<span class="px-1.5 py-0.5 rounded-md bg-blue-100 text-[#104191] text-[10px] font-bold">Guardado · ' + getVehicleIcon(it.vehicleType) + '</span>'
+                        ? '<span class="px-1.5 py-0.5 rounded-md bg-blue-100 text-[#104191] text-[10px] font-bold">Mi sitio · ' + getVehicleIcon(it.vehicleType) + '</span>'
                         : '<span class="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold">Interés zona</span>';
                     var distText = it.distanceKm < 1 ? Math.round(it.distanceKm * 1000) + ' m' : it.distanceKm.toFixed(1) + ' km';
 
-                    return '<div class="bg-white rounded-2xl p-3 shadow-sm border ' + (checked ? 'border-[#007AFF] bg-blue-50/30' : 'border-gray-200/60') + ' flex items-center gap-2.5">' +
-                        '<input type="checkbox" data-zone-key="' + escapeAttr(it.key) + '" class="zone-item-chk w-4 h-4 accent-[#007AFF] shrink-0 cursor-pointer"' + (checked ? ' checked' : '') + ' />' +
-                        '<div class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0" style="background:' + cat.color + '18">' + cat.icon + '</div>' +
-                        '<button type="button" data-zone-focus-lat="' + it.lat + '" data-zone-focus-lng="' + it.lng + '" data-zone-saved-id="' + (it.id || '') + '" class="zone-focus-btn flex-1 min-w-0 text-left">' +
+                    return '<button type="button" data-zone-focus-lat="' + it.lat + '" data-zone-focus-lng="' + it.lng + '" data-zone-saved-id="' + (it.id || '') + '" data-zone-name="' + escapeAttr(it.name) + '" class="zone-focus-btn w-full bg-white rounded-2xl p-3 shadow-sm border border-gray-200/60 hover:border-[#007AFF] active:scale-[0.99] transition-all flex items-center gap-2.5 text-left">' +
+                        '<div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:' + cat.color + '18">' + cat.icon + '</div>' +
+                        '<div class="flex-1 min-w-0">' +
                             '<div class="flex items-center gap-1.5 flex-wrap">' +
                                 '<span class="text-[13.5px] font-bold text-gray-900 truncate">' + escapeHtml(it.name) + '</span>' +
                                 srcLabel +
                             '</div>' +
-                            '<div class="text-[11px] text-gray-500 truncate mt-0.5">' + escapeHtml(cat.label) + ' · <strong>' + distText + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div>' +
-                        '</button>' +
-                    '</div>';
+                            '<div class="text-[11.5px] text-gray-500 truncate mt-0.5">' + escapeHtml(cat.label) + ' · <strong>' + distText + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div>' +
+                        '</div>' +
+                        '<span class="text-xs font-bold text-[#007AFF] shrink-0">Ver ›</span>' +
+                    '</button>';
                 }).join('');
-
-                listEl.querySelectorAll('.zone-item-chk').forEach(function (chk) {
-                    chk.addEventListener('change', function () {
-                        var k = chk.getAttribute('data-zone-key');
-                        if (!k) return;
-                        if (chk.checked) zoneState.selectedKeys.add(k);
-                        else zoneState.selectedKeys.delete(k);
-                        renderZonePoiList();
-                    });
-                });
 
                 listEl.querySelectorAll('.zone-focus-btn').forEach(function (b) {
                     b.addEventListener('click', function () {
                         var fLat = parseFloat(b.getAttribute('data-zone-focus-lat'));
                         var fLng = parseFloat(b.getAttribute('data-zone-focus-lng'));
                         var sId = b.getAttribute('data-zone-saved-id');
+                        var pName = b.getAttribute('data-zone-name') || '';
                         closeOverlay('zonePoiModal');
                         switchViewMode('map');
                         if (!isNaN(fLat) && !isNaN(fLng) && map) {
@@ -7827,6 +7799,9 @@
                         }
                         if (sId) {
                             setTimeout(function () { openDetailModal(sId); }, 350);
+                        } else if (!isNaN(fLat) && !isNaN(fLng)) {
+                            setTempMarker(fLat, fLng);
+                            if (pName) showToast('📍 ' + pName, 2200);
                         }
                     });
                 });
@@ -7837,16 +7812,16 @@
                 var statusEl = $('zonePoiStatusText');
                 var savedNear = getNearbySavedItems(zoneState.lat, zoneState.lng, zoneState.radiusKm);
                 zoneState.items = savedNear.slice();
-                if (statusEl) statusEl.textContent = 'Guardados cerca: ' + savedNear.length + ' · Buscando sitios de interés en ' + zoneState.radiusKm + ' km...';
+                if (statusEl) statusEl.textContent = 'Mis sitios cerca: ' + savedNear.length + ' · Buscando lugares de interés en ' + zoneState.radiusKm + ' km...';
                 renderZonePoiList();
 
                 if (navigator.onLine) {
                     var pois = await fetchOverpassPois(zoneState.lat, zoneState.lng, zoneState.radiusKm);
                     var merged = savedNear.concat(pois).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
                     zoneState.items = merged;
-                    if (statusEl) statusEl.textContent = savedNear.length + ' guardados cerca · ' + pois.length + ' sitios de interés (' + zoneState.radiusKm + ' km)';
+                    if (statusEl) statusEl.textContent = savedNear.length + ' de mis sitios · ' + pois.length + ' lugares de interés (' + zoneState.radiusKm + ' km)';
                 } else {
-                    if (statusEl) statusEl.textContent = savedNear.length + ' guardados cerca (sin cobertura para POIs externos)';
+                    if (statusEl) statusEl.textContent = savedNear.length + ' de mis sitios cerca (sin cobertura para buscar nuevos)';
                 }
                 renderZonePoiList();
             }
@@ -7861,83 +7836,12 @@
 
                 zoneState.lat = nLat;
                 zoneState.lng = nLng;
-                zoneState.selectedKeys.clear();
                 if ($('zonePoiSubtitle')) {
                     var zName = (activeLocation && activeLocation.group) ? (activeLocation.group + ' · ') : '';
                     $('zonePoiSubtitle').textContent = zName + formatCoords(nLat, nLng);
                 }
-                if ($('zoneListNameInput') && !$('zoneListNameInput').value.trim()) {
-                    var defaultGroup = (activeLocation && activeLocation.group) ? activeLocation.group : 'Zona GPS';
-                    $('zoneListNameInput').value = defaultGroup + ' (GPS)';
-                }
                 openOverlay('zonePoiModal');
                 loadZoneItems();
-            }
-
-            async function createListFromZoneSelection() {
-                var selected = zoneState.items.filter(function (it) { return zoneState.selectedKeys.has(it.key); });
-                if (!selected.length) {
-                    showToast('Marca al menos un lugar para crear la lista');
-                    return;
-                }
-                var listGroup = ($('zoneListNameInput') ? $('zoneListNameInput').value.trim() : '') || ((activeLocation && activeLocation.group) ? activeLocation.group : 'Lista GPS');
-                var destVehicle = normalizeVehicleType(zoneState.dest);
-                var addedCount = 0;
-
-                for (var i = 0; i < selected.length; i++) {
-                    var it = selected[i];
-                    var alreadyExists = (allPlaces || []).some(function (p) {
-                        if (normalizeVehicleType(p.vehicleType) !== destVehicle) return false;
-                        var sameName = (p.name || '').trim().toLowerCase() === it.name.trim().toLowerCase();
-                        var nearCoord = haversineKm(Number(p.lat), Number(p.lng), it.lat, it.lng) < 0.08;
-                        return sameName || nearCoord;
-                    });
-                    if (alreadyExists) continue;
-
-                    var newPlace = normalizePlace({
-                        id: sanitizeId(''),
-                        name: it.name,
-                        group: listGroup,
-                        visitDate: new Date().toISOString(),
-                        departureDate: '',
-                        nights: null,
-                        creationDate: new Date().toISOString(),
-                        address: it.address || formatCoords(it.lat, it.lng),
-                        countryCode: (activeLocation && activeLocation.countryCode) || detectCountryCodeFromCoords(it.lat, it.lng),
-                        lat: it.lat,
-                        lng: it.lng,
-                        accuracy: null,
-                        elevation: null,
-                        temperature: null,
-                        pinColor: 'red',
-                        vehicleType: destVehicle,
-                        category: it.category || 'interes',
-                        hasElectricity: false,
-                        hasGreyWater: false,
-                        hasBlackWater: false,
-                        hasPotableWater: false,
-                        isFree: null,
-                        price: null,
-                        priceElectricity: null,
-                        notes: 'Añadido desde lista de zona GPS (' + listGroup + ')',
-                        photos: [],
-                        visits: [],
-                        pendingEnrichment: normalizePendingEnrichment({
-                            address: !it.address,
-                            group: !listGroup,
-                            elevation: true,
-                            temperature: true
-                        }),
-                        createdAt: Date.now() + i
-                    });
-                    await storagePutPlace(newPlace);
-                    addedCount++;
-                }
-
-                renderSavedMarkers();
-                renderExcelTable();
-                closeOverlay('zonePoiModal');
-                showToast('Lista "' + listGroup + '" creada: ' + addedCount + ' nuevos en ' + getVehicleLabel(destVehicle), 2600);
             }
 
             if (document.readyState !== 'loading') boot();
