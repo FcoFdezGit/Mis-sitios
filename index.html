@@ -4245,63 +4245,7 @@
                 }
             }
 
-            var searchPoiToken = 0;
-
-            /* Lista de lugares de interés cercanos al resultado de búsqueda elegido */
-            async function showSearchPois(lat, lng, name, group, cc, resultsEl) {
-                var token = ++searchPoiToken;
-                var radiusKm = 3;
-                var title = '<div class="px-4 py-2.5 flex items-center gap-2 bg-black/5 sticky top-0 z-10">' +
-                    '<div class="min-w-0 flex-1"><div class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Lugares de interés cerca de</div>' +
-                    '<div class="text-[13.5px] font-bold text-gray-900 truncate">' + escapeHtml(name || 'esta ubicación') + '</div></div>' +
-                    '<button type="button" id="searchPoiMoreBtn" class="text-[12px] font-bold text-[#007AFF] shrink-0">Ver todos ›</button>' +
-                    '<button type="button" id="searchPoiCloseBtn" aria-label="Cerrar lista" class="w-6 h-6 rounded-full bg-gray-200 text-gray-600 text-[11px] font-bold flex items-center justify-center shrink-0">✕</button>' +
-                    '</div>';
-                function bindHeader() {
-                    var more = $('searchPoiMoreBtn'), close = $('searchPoiCloseBtn');
-                    if (more) more.addEventListener('click', function () { resultsEl.classList.add('hidden'); openZonePoiModal(lat, lng); });
-                    if (close) close.addEventListener('click', function () { resultsEl.classList.add('hidden'); });
-                }
-                resultsEl.innerHTML = title + '<div class="p-3.5 text-sm text-gray-500 text-center flex items-center justify-center gap-2"><span class="w-4 h-4 border-2 border-[#007AFF] border-t-transparent rounded-full animate-spin"></span>Buscando lugares de interés...</div>';
-                resultsEl.classList.remove('hidden');
-                bindHeader();
-
-                var pois = [];
-                try { pois = await fetchOverpassPois(lat, lng, radiusKm); } catch (e) { pois = []; }
-                if (token !== searchPoiToken) return; /* el usuario ha lanzado otra búsqueda */
-
-                pois = (pois || []).sort(function (a, b) { return a.distanceKm - b.distanceKm; }).slice(0, 25);
-                if (!pois.length) {
-                    resultsEl.classList.add('hidden');
-                    return;
-                }
-                resultsEl.innerHTML = title + pois.map(function (it, i) {
-                    var cat = getCategoryById(it.category);
-                    var dist = it.distanceKm < 1 ? Math.round(it.distanceKm * 1000) + ' m' : it.distanceKm.toFixed(1) + ' km';
-                    return '<button type="button" class="search-poi-item w-full text-left px-4 py-2.5 hover:bg-black/5 flex items-center gap-3" data-i="' + i + '">' +
-                        '<span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-base" style="background:' + cat.color + '18">' + cat.icon + '</span>' +
-                        '<div class="min-w-0 flex-1"><div class="text-[13.5px] font-semibold text-gray-900 truncate">' + escapeHtml(it.name) + '</div>' +
-                        '<div class="text-[11.5px] text-gray-500 truncate">' + escapeHtml(cat.label) + ' · <strong>' + dist + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div></div>' +
-                        '</button>';
-                }).join('');
-                bindHeader();
-                resultsEl.querySelectorAll('.search-poi-item').forEach(function (b) {
-                    b.addEventListener('click', function () {
-                        var it = pois[parseInt(b.getAttribute('data-i'), 10)];
-                        if (!it) return;
-                        activeLocation = { lat: it.lat, lng: it.lng, address: it.name + (it.address ? ', ' + it.address : ''), group: group || '', countryCode: cc || '' };
-                        setTempMarker(it.lat, it.lng);
-                        showGpsZoneButton(it.lat, it.lng, it.name);
-                        if (map) map.flyTo([it.lat, it.lng], 17, { duration: 0.9 });
-                        if ($('searchInput')) $('searchInput').value = it.name;
-                        resultsEl.classList.add('hidden');
-                        showToast('📍 ' + it.name + '. Pulsa "+" para guardarlo.', 2400);
-                    });
-                });
-            }
-
             async function searchPlacesNominatim(query) {
-                searchPoiToken++;
                 var resultsEl = $('searchResults');
                 var spinner = $('searchSpinner');
                 if (!resultsEl) return;
@@ -4334,7 +4278,8 @@
                                 if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                                 if ($('searchInput')) $('searchInput').value = btn.dataset.name;
                                 if ($('clearSearchBtn')) $('clearSearchBtn').classList.remove('hidden');
-                                showSearchPois(lat, lng, btn.dataset.name, btn.dataset.group || '', btn.dataset.cc || '', resultsEl);
+                                resultsEl.classList.add('hidden');
+                                showToast('Mostrando ' + btn.dataset.name + '. Pulsa "+" para guardarlo.', 2200);
                             });
                         });
                     }
