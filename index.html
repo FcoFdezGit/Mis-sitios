@@ -1222,9 +1222,9 @@
                     <span id="pendingSyncIcon">⏳</span>
                     <span id="pendingSyncLabel">0 pendientes</span>
                 </button>
-                <button id="gpsZoneBtn" type="button" aria-label="Lugar interés en esta zona" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#104191] border border-blue-200/90 bg-white/95 font-bold text-[13px] shadow-lg active:scale-95 transition-all whitespace-nowrap">
+                <button id="gpsZoneBtn" type="button" aria-label="Lugares interés en esta zona" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#104191] border border-blue-200/90 bg-white/95 font-bold text-[13px] shadow-lg active:scale-95 transition-all whitespace-nowrap">
                     <span>🧭</span>
-                    <span>Lugar interés</span>
+                    <span>Lugares interés</span>
                 </button>
                 <div id="listPillWrapper" class="ios-glass pointer-events-auto relative flex flex-col items-start justify-center px-3.5 py-2 min-h-[44px] max-w-[calc(100vw-92px)] rounded-[22px] text-gray-900 font-semibold text-[14.5px]">
                     <div id="flagCountryTooltip" role="status" aria-live="polite" class="pointer-events-none absolute left-0 bottom-[calc(100%+8px)] z-[1010] bg-slate-900/92 text-white text-[12.5px] font-bold px-3 py-1.5 rounded-full shadow-lg whitespace-nowrap transition-all duration-200 opacity-0 translate-y-1.5"></div>
@@ -1977,7 +1977,7 @@
             <div class="sheet-drag-handle pt-3 pb-1 flex justify-center shrink-0"><div class="w-10 h-1.5 rounded-full bg-gray-300"></div></div>
             <div class="px-5 pb-3 pt-1 flex items-center justify-between border-b border-gray-200/80 shrink-0">
                 <div class="min-w-0 pr-2">
-                    <h2 class="text-[17.5px] font-bold text-gray-900 truncate">Lugar interés · Zona GPS</h2>
+                    <h2 class="text-[17.5px] font-bold text-gray-900 truncate">Lugares interés</h2>
                     <p id="zonePoiSubtitle" class="text-[11.5px] text-gray-500 truncate">Ubicación GPS</p>
                 </div>
                 <button type="button" id="closeZonePoiBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm active:scale-90 shrink-0">✕</button>
@@ -3762,6 +3762,7 @@
                     var lat = e.latlng.lat, lng = e.latlng.lng;
                     setTempMarker(lat, lng);
                     activeLocation = { lat: lat, lng: lng, address: formatCoords(lat, lng), group: '', accuracy: 0, altitude: null };
+                    showGpsZoneButton(lat, lng, '');
                     showToast('Punto fijado. Pulsa "+" para guardarlo.', 2000);
                     if (navigator.onLine) {
                         var det = await reverseGeocodeDetails(lat, lng);
@@ -3800,11 +3801,12 @@
                 else tempMarker = L.marker([lat, lng], { icon: icon, zIndexOffset: 900 }).addTo(map);
             }
 
-            function showGpsZoneButton(lat, lng) {
+            function showGpsZoneButton(lat, lng, label) {
                 var btn = $('gpsZoneBtn');
                 if (!btn) return;
                 btn.dataset.lat = String(lat);
                 btn.dataset.lng = String(lng);
+                btn.dataset.label = label ? String(label) : '';
                 btn.classList.remove('hidden');
             }
 
@@ -3825,7 +3827,7 @@
                         if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                         if (isManual) {
                             showGpsZoneButton(lat, lng);
-                            showToast(navigator.onLine ? 'Ubicación centrada · Pulsa "Lugar interés"' : 'Ubicación GPS fijada (sin cobertura)', 2200);
+                            showToast(navigator.onLine ? 'Ubicación centrada · Pulsa "Lugares interés"' : 'Ubicación GPS fijada (sin cobertura)', 2200);
                         }
                         if (navigator.onLine) {
                             var det = await reverseGeocodeDetails(lat, lng);
@@ -4261,6 +4263,7 @@
                                 var lat = parseFloat(btn.dataset.lat), lng = parseFloat(btn.dataset.lng);
                                 activeLocation = { lat: lat, lng: lng, address: btn.dataset.address, group: btn.dataset.group || '', countryCode: btn.dataset.cc || '' };
                                 setTempMarker(lat, lng);
+                                showGpsZoneButton(lat, lng, btn.dataset.name || btn.dataset.group || '');
                                 if (map) map.flyTo([lat, lng], 16, { duration: 1.0 });
                                 if ($('searchInput')) $('searchInput').value = btn.dataset.name;
                                 if ($('clearSearchBtn')) $('clearSearchBtn').classList.remove('hidden');
@@ -7640,15 +7643,23 @@
             }
 
             
-            /* ==================== LUGAR INTERÉS EN ZONA (SOLO VISUALIZACIÓN) ==================== */
+            /* ==================== LUGARES INTERÉS EN ZONA (SOLO VISUALIZACIÓN) ==================== */
             var zoneState = {
                 lat: null,
                 lng: null,
+                label: '',
                 radiusKm: 5,
                 tab: 'all',
                 category: 'all',
                 items: []
             };
+
+            function parseCoordNum(val) {
+                if (typeof val === 'number') return isNaN(val) ? NaN : val;
+                if (val === null || val === undefined) return NaN;
+                var n = parseFloat(String(val).trim().replace(',', '.'));
+                return isNaN(n) ? NaN : n;
+            }
 
             function haversineKm(lat1, lng1, lat2, lng2) {
                 var R = 6371;
@@ -7672,9 +7683,24 @@
                 return 'interes';
             }
 
+            function mapNominatimToCategory(item) {
+                var cls = String(item.class || item.category || '').toLowerCase();
+                var typ = String(item.type || '').toLowerCase();
+                if (typ === 'caravan_site') return 'area_ac';
+                if (typ === 'parking') return 'parking';
+                if (typ === 'camp_site') return 'camping';
+                if (typ === 'peak' || typ === 'saddle' || cls === 'natural') return 'montana';
+                if (typ === 'restaurant' || typ === 'cafe' || typ === 'fast_food') return 'restaurante';
+                if (cls === 'historic' || typ === 'castle' || typ === 'monument' || typ === 'place_of_worship') return 'monumento';
+                return 'interes';
+            }
+
             function getNearbySavedItems(lat, lng, radiusKm) {
-                return (allPlaces || []).map(function (p) {
-                    var pLat = Number(p.lat), pLng = Number(p.lng);
+                var pool = (Array.isArray(allPlaces) && allPlaces.length > 0)
+                    ? allPlaces
+                    : (Array.isArray(savedPlaces) ? savedPlaces : []);
+                return pool.map(function (p) {
+                    var pLat = parseCoordNum(p.lat), pLng = parseCoordNum(p.lng);
                     if (isNaN(pLat) || isNaN(pLng)) return null;
                     var dist = haversineKm(lat, lng, pLat, pLng);
                     if (dist > radiusKm) return null;
@@ -7694,60 +7720,141 @@
                 }).filter(Boolean);
             }
 
-            async function fetchOverpassPois(lat, lng, radiusKm) {
-                var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 25000);
-                var query = '[out:json][timeout:10];(' +
-                    'nwr["tourism"~"attraction|viewpoint|museum|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["amenity"~"restaurant|cafe|parking"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    'nwr["natural"~"peak|viewpoint"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
-                    ');out center 55;';
-
+            async function queryOverpassMirror(endpoint, query, timeoutMs) {
                 var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10500) : null;
+                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
                 try {
-                    var res = await fetch('https://overpass-api.de/api/interpreter', {
+                    var res = await fetch(endpoint, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
                         body: 'data=' + encodeURIComponent(query),
                         signal: ctrl ? ctrl.signal : undefined
                     });
-                    if (!res.ok) return [];
+                    if (!res.ok) return null;
                     var data = await res.json();
-                    var elements = (data && Array.isArray(data.elements)) ? data.elements : [];
-                    var out = [];
-                    var seen = new Set();
-                    for (var i = 0; i < elements.length; i++) {
-                        var el = elements[i];
-                        var tags = el.tags || {};
-                        var name = (tags.name || tags['name:es'] || tags['name:ca'] || '').trim();
-                        if (!name) continue;
-                        var pLat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
-                        var pLng = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
-                        if (typeof pLat !== 'number' || typeof pLng !== 'number') continue;
-                        var dist = haversineKm(lat, lng, pLat, pLng);
-                        if (dist > radiusKm) continue;
-                        var dedupKey = name.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
-                        if (seen.has(dedupKey)) continue;
-                        seen.add(dedupKey);
-                        out.push({
-                            key: 'poi_' + (el.type || 'n') + '_' + (el.id || i),
-                            source: 'poi',
-                            name: name,
-                            category: mapOsmTagsToCategory(tags),
-                            lat: pLat,
-                            lng: pLng,
-                            distanceKm: dist,
-                            address: tags['addr:street'] ? (tags['addr:street'] + (tags['addr:city'] ? ', ' + tags['addr:city'] : '')) : '',
-                            group: activeLocation && activeLocation.group ? activeLocation.group : ''
-                        });
-                    }
-                    return out;
+                    if (data && Array.isArray(data.elements)) return data.elements;
+                    return null;
                 } catch (e) {
-                    return [];
+                    return null;
                 } finally {
                     if (timer) clearTimeout(timer);
                 }
+            }
+
+            async function fetchNominatimFallbackPois(lat, lng, radiusKm) {
+                var dLat = radiusKm / 111.32;
+                var cosLat = Math.max(0.2, Math.cos(lat * Math.PI / 180));
+                var dLng = radiusKm / (111.32 * cosLat);
+                var left = (lng - dLng).toFixed(5);
+                var right = (lng + dLng).toFixed(5);
+                var top = (lat + dLat).toFixed(5);
+                var bottom = (lat - dLat).toFixed(5);
+                var viewbox = left + ',' + top + ',' + right + ',' + bottom;
+
+                var queries = [
+                    { q: 'area autocaravanas', cat: 'area_ac' },
+                    { q: 'camping', cat: 'camping' },
+                    { q: 'parking', cat: 'parking' },
+                    { q: 'restaurante', cat: 'restaurante' },
+                    { q: 'monumento mirador museo', cat: 'interes' }
+                ];
+
+                var out = [];
+                var seen = new Set();
+                for (var qi = 0; qi < queries.length; qi++) {
+                    try {
+                        var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&bounded=1&limit=12&viewbox=' +
+                            encodeURIComponent(viewbox) + '&q=' + encodeURIComponent(queries[qi].q) + '&accept-language=es';
+                        var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) continue;
+                        var list = await res.json();
+                        if (!Array.isArray(list)) continue;
+                        for (var i = 0; i < list.length; i++) {
+                            var it = list[i];
+                            var pLat = parseCoordNum(it.lat), pLng = parseCoordNum(it.lon);
+                            if (isNaN(pLat) || isNaN(pLng)) continue;
+                            var dist = haversineKm(lat, lng, pLat, pLng);
+                            if (dist > radiusKm) continue;
+                            var rawName = (it.name || (it.display_name ? it.display_name.split(',')[0] : '')).trim();
+                            if (!rawName) continue;
+                            var dedup = rawName.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
+                            if (seen.has(dedup)) continue;
+                            seen.add(dedup);
+                            var addrParts = it.display_name ? it.display_name.split(',').slice(1, 3).join(',').trim() : '';
+                            out.push({
+                                key: 'nom_' + (it.place_id || (qi + '_' + i)),
+                                source: 'poi',
+                                name: rawName,
+                                category: queries[qi].cat === 'interes' ? mapNominatimToCategory(it) : queries[qi].cat,
+                                lat: pLat,
+                                lng: pLng,
+                                distanceKm: dist,
+                                address: addrParts,
+                                group: ''
+                            });
+                        }
+                    } catch (e) {}
+                }
+                return out;
+            }
+
+            async function fetchOverpassPois(lat, lng, radiusKm) {
+                var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
+                var query = '[out:json][timeout:12];(' +
+                    'nw["tourism"~"attraction|viewpoint|museum|camp_site|caravan_site"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["historic"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["amenity"~"restaurant|cafe|parking"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    'nw["natural"~"peak|viewpoint"]["name"](around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ');' +
+                    ');out center 65;';
+
+                var mirrors = [
+                    'https://overpass-api.de/api/interpreter',
+                    'https://overpass.kumi.systems/api/interpreter',
+                    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+                ];
+
+                var elements = null;
+                for (var m = 0; m < mirrors.length; m++) {
+                    elements = await queryOverpassMirror(mirrors[m], query, 8500);
+                    if (elements !== null) break;
+                }
+
+                if (!elements) {
+                    return await fetchNominatimFallbackPois(lat, lng, radiusKm);
+                }
+
+                var out = [];
+                var seen = new Set();
+                for (var i = 0; i < elements.length; i++) {
+                    var el = elements[i];
+                    var tags = el.tags || {};
+                    var name = (tags.name || tags['name:es'] || tags['name:ca'] || '').trim();
+                    if (!name) continue;
+                    var pLat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
+                    var pLng = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
+                    if (typeof pLat !== 'number' || typeof pLng !== 'number') continue;
+                    var dist = haversineKm(lat, lng, pLat, pLng);
+                    if (dist > radiusKm) continue;
+                    var dedupKey = name.toLowerCase() + '_' + pLat.toFixed(3) + '_' + pLng.toFixed(3);
+                    if (seen.has(dedupKey)) continue;
+                    seen.add(dedupKey);
+                    out.push({
+                        key: 'poi_' + (el.type || 'n') + '_' + (el.id || i),
+                        source: 'poi',
+                        name: name,
+                        category: mapOsmTagsToCategory(tags),
+                        lat: pLat,
+                        lng: pLng,
+                        distanceKm: dist,
+                        address: tags['addr:street'] ? (tags['addr:street'] + (tags['addr:city'] ? ', ' + tags['addr:city'] : '')) : '',
+                        group: ''
+                    });
+                }
+
+                if (out.length === 0) {
+                    return await fetchNominatimFallbackPois(lat, lng, radiusKm);
+                }
+                return out;
             }
 
             function renderZonePoiList() {
@@ -7810,6 +7917,15 @@
             async function loadZoneItems() {
                 if (zoneState.lat === null || zoneState.lng === null) return;
                 var statusEl = $('zonePoiStatusText');
+                if ((!Array.isArray(allPlaces) || allPlaces.length === 0) && typeof storageGetAll === 'function') {
+                    try {
+                        var loaded = await storageGetAll();
+                        if (Array.isArray(loaded) && loaded.length > 0) {
+                            allPlaces = loaded;
+                            syncActivePlaces();
+                        }
+                    } catch (e) {}
+                }
                 var savedNear = getNearbySavedItems(zoneState.lat, zoneState.lng, zoneState.radiusKm);
                 zoneState.items = savedNear.slice();
                 if (statusEl) statusEl.textContent = 'Mis sitios cerca: ' + savedNear.length + ' · Buscando lugares de interés en ' + zoneState.radiusKm + ' km...';
@@ -7827,6 +7943,7 @@
             }
 
             function openZonePoiModal(lat, lng) {
+                var btn = $('gpsZoneBtn');
                 var nLat = Number(lat), nLng = Number(lng);
                 if (isNaN(nLat) || isNaN(nLng)) {
                     if (userGpsCoords) { nLat = userGpsCoords.lat; nLng = userGpsCoords.lng; }
@@ -7836,9 +7953,9 @@
 
                 zoneState.lat = nLat;
                 zoneState.lng = nLng;
+                var lbl = (btn && btn.dataset.label) ? btn.dataset.label : ((activeLocation && activeLocation.group) ? activeLocation.group : '');
                 if ($('zonePoiSubtitle')) {
-                    var zName = (activeLocation && activeLocation.group) ? (activeLocation.group + ' · ') : '';
-                    $('zonePoiSubtitle').textContent = zName + formatCoords(nLat, nLng);
+                    $('zonePoiSubtitle').textContent = (lbl ? (lbl + ' · ') : '') + formatCoords(nLat, nLng);
                 }
                 openOverlay('zonePoiModal');
                 loadZoneItems();
