@@ -2016,8 +2016,6 @@
                             <button type="button" data-zone-cat="montana" class="zone-cat-chip px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-gray-100 text-gray-700 shrink-0">⛰️ Montaña</button>
                         </div>
                     </div>
-
-                    <button type="button" id="zoneVisualizeBtn" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform disabled:opacity-60">Visualizar</button>
                 </div>
 
                 <!-- Explicación ampliada sin truncar -->
@@ -2026,10 +2024,20 @@
                     <div id="zonePoiDetailText" class="text-[11.5px] font-medium text-blue-900/85 mt-1 leading-snug"></div>
                 </div>
 
-                <!-- Listado de sitios y lugares de interés -->
-                <div id="zonePoiList" class="space-y-2"></div>
+                <button type="button" id="zoneVisualizeBtn" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform disabled:opacity-60">Visualizar</button>
             </div>
         </div>
+    </div>
+
+    <!-- ==================== PANEL: RESULTADOS DE LUGARES INTERÉS SOBRE EL MAPA ==================== -->
+    <div id="zoneResultsPanel" class="hidden fixed left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[1300] bg-[#F2F2F7] rounded-2xl shadow-2xl border border-gray-200/70 flex flex-col overflow-hidden max-h-[48dvh]" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);">
+        <div class="px-4 py-2.5 flex items-center justify-between border-b border-gray-200/80 shrink-0 bg-white/70">
+            <div class="min-w-0 pr-2">
+                <div class="text-[14px] font-bold text-gray-900">Lugares encontrados <span id="zoneResultsCount" class="text-[#007AFF]"></span></div>
+            </div>
+            <button type="button" id="closeZoneResultsBtn" aria-label="Cerrar listado" class="w-7 h-7 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-xs active:scale-90 shrink-0">✕</button>
+        </div>
+        <div id="zonePoiList" class="p-2.5 space-y-2 overflow-y-auto"></div>
     </div>
 
     <!-- ==================== LIGHTBOX DE FOTOS ==================== -->
@@ -7191,17 +7199,18 @@
                             var active = parseFloat(el.dataset.zoneRadius) === zoneState.radiusKm;
                             el.className = 'zone-radius-btn py-1.5 px-1 rounded-lg text-[11px] font-bold whitespace-nowrap text-center ' + (active ? 'bg-[#007AFF] text-white' : 'bg-gray-100 text-gray-700');
                         });
+                        loadZoneItems();
                     });
                 });
-                on('zoneVisualizeBtn', 'click', async function () {
-                    var vb = $('zoneVisualizeBtn');
-                    if (vb) { vb.disabled = true; vb.textContent = 'Buscando...'; }
-                    zoneState.searched = true;
-                    try { await loadZoneItems(); } finally {
-                        if (vb) { vb.disabled = false; vb.textContent = 'Visualizar'; }
-                        var st = $('zonePoiStatus');
-                        if (st && st.scrollIntoView) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
+                on('closeZoneResultsBtn', 'click', function () { var pn = $('zoneResultsPanel'); if (pn) pn.classList.add('hidden'); });
+                on('zoneVisualizeBtn', 'click', function () {
+                    var n = getZoneFilteredItems().length;
+                    closeOverlay('zonePoiModal');
+                    switchViewMode('map');
+                    renderZonePoiList();
+                    var pn = $('zoneResultsPanel');
+                    if (n === 0) { if (pn) pn.classList.add('hidden'); showToast('Sin lugares con estas condiciones', 2000); return; }
+                    if (pn) pn.classList.remove('hidden');
                 });
                 document.querySelectorAll('.zone-tab-btn').forEach(function (tb) {
                     tb.addEventListener('click', function () {
@@ -7926,13 +7935,13 @@
             }
 
             function updateZoneExplanation(savedCount, poiCount, searching) {
-                if (!zoneState.searched) return;
                 var statusEl = $('zonePoiStatusText');
                 var detailEl = $('zonePoiDetailText');
                 if (statusEl) {
                     statusEl.innerHTML =
                         '<div>Mis sitios : ' + savedCount + ' sitios</div>' +
-                        '<div>Lugares interés: ' + (searching ? 'buscando...' : (poiCount + ' lugares')) + '</div>';
+                        '<div>Lugares interés: ' + (searching ? 'buscando...' : (poiCount + ' lugares')) + '</div>' +
+                        '<div class="text-[#007AFF]">Encontrados con estas condiciones: ' + (searching ? 'buscando...' : getZoneFilteredItems().length) + '</div>';
                 }
                 if (detailEl) {
                     var vistaLabel = zoneState.tab === 'saved' ? 'Mis sitios' : (zoneState.tab === 'poi' ? 'Interés zona' : 'Todos');
@@ -7942,16 +7951,21 @@
                 }
             }
 
-            function renderZonePoiList() {
-                var listEl = $('zonePoiList');
-                if (!listEl) return;
-
-                var filtered = zoneState.items.filter(function (it) {
+            function getZoneFilteredItems() {
+                return zoneState.items.filter(function (it) {
                     if (zoneState.tab === 'saved' && it.source !== 'saved') return false;
                     if (zoneState.tab === 'poi' && it.source !== 'poi') return false;
                     if (zoneState.category !== 'all' && it.category !== zoneState.category) return false;
                     return true;
                 }).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
+            }
+
+            function renderZonePoiList() {
+                var listEl = $('zonePoiList');
+                if (!listEl) return;
+
+                var filtered = getZoneFilteredItems();
+                if ($('zoneResultsCount')) $('zoneResultsCount').textContent = '(' + filtered.length + ')';
 
                 if (!filtered.length) { listEl.innerHTML = ''; return; }
 
@@ -7982,6 +7996,7 @@
                         var sId = b.getAttribute('data-zone-saved-id');
                         var pName = b.getAttribute('data-zone-name') || '';
                         closeOverlay('zonePoiModal');
+                        if ($('zoneResultsPanel')) $('zoneResultsPanel').classList.add('hidden');
                         switchViewMode('map');
                         if (!isNaN(fLat) && !isNaN(fLng) && map) {
                             map.flyTo([fLat, fLng], 16, { duration: 0.8 });
@@ -7996,8 +8011,10 @@
                 });
             }
 
+            var zoneLoadToken = 0;
             async function loadZoneItems() {
                 if (zoneState.lat === null || zoneState.lng === null) return;
+                var zTk = ++zoneLoadToken;
                 if ((!Array.isArray(allPlaces) || allPlaces.length === 0) && typeof storageGetAll === 'function') {
                     try {
                         var loaded = await storageGetAll();
@@ -8015,6 +8032,7 @@
 
                 if (navigator.onLine) {
                     var pois = await fetchOverpassPois(zoneState.lat, zoneState.lng, zoneState.radiusKm);
+                    if (zTk !== zoneLoadToken) return;
                     var merged = savedNear.concat(pois).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
                     zoneState.items = merged;
                     updateZoneExplanation(savedNear.length, pois.length, false);
@@ -8039,12 +8057,10 @@
                 if ($('zonePoiSubtitle')) {
                     $('zonePoiSubtitle').textContent = (lbl ? (lbl + ' · ') : '') + formatCoords(nLat, nLng);
                 }
+                var zpn = $('zoneResultsPanel'); if (zpn) zpn.classList.add('hidden');
                 zoneState.items = [];
-                zoneState.searched = false;
-                if ($('zonePoiList')) $('zonePoiList').innerHTML = '';
-                if ($('zonePoiStatusText')) $('zonePoiStatusText').innerHTML = '<div>Elige radio y tipo y pulsa «Visualizar».</div>';
-                if ($('zonePoiDetailText')) $('zonePoiDetailText').textContent = '';
                 openOverlay('zonePoiModal');
+                loadZoneItems();
             }
 
             if (document.readyState !== 'loading') boot();
