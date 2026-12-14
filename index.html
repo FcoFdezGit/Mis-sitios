@@ -2764,7 +2764,7 @@
                 var isFreeVal = Boolean(v.isFree) || (priceVal !== null && priceVal === 0);
                 return {
                     id: sanitizeId(v.id || createVisitId()),
-                    group: normalizeCatalanComarcaName((v.group !== undefined &&) v.group !== null) ? String(v.group).trim() : String(fallbackGroup || '').trim(),
+                    group: normalizeCatalanComarcaName((v.group !== undefined && v.group !== null) ? String(v.group).trim() : String(fallbackGroup || '').trim()),
                     visitDate: vDate,
                     departureDate: dDate,
                     nights: nightsVal,
