@@ -2764,7 +2764,7 @@
                 var isFreeVal = Boolean(v.isFree) || (priceVal !== null && priceVal === 0);
                 return {
                     id: sanitizeId(v.id || createVisitId()),
-                    group: (v.group !== undefined && v.group !== null) ? String(v.group).trim() : String(fallbackGroup || '').trim(),
+                    group: normalizeCatalanComarcaName((v.group !== undefined &&) v.group !== null) ? String(v.group).trim() : String(fallbackGroup || '').trim(),
                     visitDate: vDate,
                     departureDate: dDate,
                     nights: nightsVal,
@@ -3155,7 +3155,7 @@
                 return {
                     id: sanitizeId(item.id),
                     name: String(item.name || item.title || 'Lugar sin nombre'),
-                    group: item.group ? String(item.group) : '',
+                    group: item.group ? normalizeCatalanComarcaName(String(item.group)) : '',
                     visitDate: item.visitDate ? String(item.visitDate) : '',
                     departureDate: item.departureDate ? String(item.departureDate) : '',
                     nights: (item.nights !== undefined && item.nights !== null && item.nights !== '' && !isNaN(Number(item.nights))) ? Math.max(0, Math.round(Number(item.nights))) : null,
@@ -3871,75 +3871,213 @@
             }
 
             var CATALAN_COMARCAS_CANON = {
+                /* Baix Llobregat */
                 'baix llobregat': 'Baix Llobregat',
+                'el baix llobregat': 'Baix Llobregat',
+                'bajo llobregat': 'Baix Llobregat',
+                'el bajo llobregat': 'Baix Llobregat',
+                /* Barcelonès */
                 'barcelones': 'Barcelonès',
                 'barcelonès': 'Barcelonès',
+                'el barcelones': 'Barcelonès',
+                'el barcelonès': 'Barcelonès',
+                /* Vallès Occidental */
                 'valles occidental': 'Vallès Occidental',
                 'vallès occidental': 'Vallès Occidental',
+                'el valles occidental': 'Vallès Occidental',
+                'el vallès occidental': 'Vallès Occidental',
+                /* Vallès Oriental */
                 'valles oriental': 'Vallès Oriental',
                 'vallès oriental': 'Vallès Oriental',
+                'el valles oriental': 'Vallès Oriental',
+                'el vallès oriental': 'Vallès Oriental',
+                /* Maresme */
                 'maresme': 'Maresme',
+                'el maresme': 'Maresme',
+                /* Garraf */
                 'garraf': 'Garraf',
+                'el garraf': 'Garraf',
+                /* Alt Penedès */
                 'alt penedes': 'Alt Penedès',
                 'alt penedès': 'Alt Penedès',
+                'alto penedes': 'Alt Penedès',
+                'alto panades': 'Alt Penedès',
+                /* Baix Penedès */
                 'baix penedes': 'Baix Penedès',
                 'baix penedès': 'Baix Penedès',
+                'bajo penedes': 'Baix Penedès',
+                'bajo panades': 'Baix Penedès',
+                /* Anoia */
                 'anoia': 'Anoia',
+                'l anoia': 'Anoia',
+                'noya': 'Anoia',
+                /* Bages */
                 'bages': 'Bages',
+                'el bages': 'Bages',
+                /* Berguedà */
                 'bergueda': 'Berguedà',
                 'berguedà': 'Berguedà',
+                'el bergueda': 'Berguedà',
+                'el berguedà': 'Berguedà',
+                'berguadan': 'Berguedà',
+                /* Osona */
                 'osona': 'Osona',
+                'ausona': 'Osona',
+                /* Moianès */
                 'moianes': 'Moianès',
                 'moianès': 'Moianès',
+                'el moianes': 'Moianès',
+                'el moianès': 'Moianès',
+                'moyanes': 'Moianès',
+                /* Ripollès */
                 'ripolles': 'Ripollès',
                 'ripollès': 'Ripollès',
+                'el ripolles': 'Ripollès',
+                'el ripollès': 'Ripollès',
+                'ripollés': 'Ripollès',
+                /* Cerdanya */
                 'cerdanya': 'Cerdanya',
+                'la cerdanya': 'Cerdanya',
+                'cerdana': 'Cerdanya',
+                'la cerdana': 'Cerdanya',
+                'baja cerdana': 'Cerdanya',
+                'baixa cerdanya': 'Cerdanya',
+                /* Alt Urgell */
                 'alt urgell': 'Alt Urgell',
+                'alto urgel': 'Alt Urgell',
+                'alto urgell': 'Alt Urgell',
+                /* Solsonès */
                 'solsones': 'Solsonès',
                 'solsonès': 'Solsonès',
-                'pallars jusso': 'Pallars Jussà',
+                'el solsones': 'Solsonès',
+                'el solsonès': 'Solsonès',
+                /* Pallars Jussà */
+                'pallars jussa': 'Pallars Jussà',
                 'pallars jussà': 'Pallars Jussà',
+                'el pallars jussa': 'Pallars Jussà',
+                'el pallars jussà': 'Pallars Jussà',
+                'pallars jusso': 'Pallars Jussà',
+                'pallars jussá': 'Pallars Jussà',
+                /* Pallars Sobirà */
                 'pallars sobira': 'Pallars Sobirà',
                 'pallars sobirà': 'Pallars Sobirà',
+                'el pallars sobira': 'Pallars Sobirà',
+                'el pallars sobirà': 'Pallars Sobirà',
+                'pallars sobirá': 'Pallars Sobirà',
+                /* Alta Ribagorça */
                 'alta ribagorca': 'Alta Ribagorça',
                 'alta ribagorça': 'Alta Ribagorça',
+                'l alta ribagorca': 'Alta Ribagorça',
+                'l alta ribagorça': 'Alta Ribagorça',
+                'alta ribagorza': 'Alta Ribagorça',
+                /* Val d'Aran */
                 'val d aran': 'Val d\'Aran',
                 'vall d aran': 'Val d\'Aran',
+                'valle de aran': 'Val d\'Aran',
                 'aran': 'Val d\'Aran',
+                /* Noguera */
                 'noguera': 'Noguera',
+                'la noguera': 'Noguera',
+                /* Segrià */
                 'segria': 'Segrià',
                 'segrià': 'Segrià',
+                'el segria': 'Segrià',
+                'el segrià': 'Segrià',
+                'segriá': 'Segrià',
+                /* Pla d'Urgell */
                 'pla d urgell': 'Pla d\'Urgell',
+                'el pla d urgell': 'Pla d\'Urgell',
+                'plana de urgel': 'Pla d\'Urgell',
+                'plana d urgell': 'Pla d\'Urgell',
+                /* Urgell */
                 'urgell': 'Urgell',
+                'l urgell': 'Urgell',
+                'urgel': 'Urgell',
+                /* Segarra */
                 'segarra': 'Segarra',
+                'la segarra': 'Segarra',
+                /* Les Garrigues */
                 'garrigues': 'Les Garrigues',
                 'les garrigues': 'Les Garrigues',
+                'las garrigas': 'Les Garrigues',
+                'garrigas': 'Les Garrigues',
+                /* Alt Camp */
                 'alt camp': 'Alt Camp',
+                'alto campo': 'Alt Camp',
+                'alto camp': 'Alt Camp',
+                /* Baix Camp */
                 'baix camp': 'Baix Camp',
+                'bajo campo': 'Baix Camp',
+                'bajo camp': 'Baix Camp',
+                /* Tarragonès */
                 'tarragones': 'Tarragonès',
                 'tarragonès': 'Tarragonès',
+                'el tarragones': 'Tarragonès',
+                'el tarragonès': 'Tarragonès',
+                /* Priorat */
                 'priorat': 'Priorat',
+                'el priorat': 'Priorat',
+                'priorato': 'Priorat',
+                'el priorato': 'Priorat',
+                /* Conca de Barberà */
                 'conca de barbera': 'Conca de Barberà',
                 'conca de barberà': 'Conca de Barberà',
+                'la conca de barbera': 'Conca de Barberà',
+                'la conca de barberà': 'Conca de Barberà',
+                'cuenca de barbera': 'Conca de Barberà',
+                /* Ribera d'Ebre */
                 'ribera d ebre': 'Ribera d\'Ebre',
+                'la ribera d ebre': 'Ribera d\'Ebre',
+                'ribera de ebro': 'Ribera d\'Ebre',
+                'ribera d ebro': 'Ribera d\'Ebre',
+                /* Terra Alta */
                 'terra alta': 'Terra Alta',
+                'tierra alta': 'Terra Alta',
+                /* Baix Ebre */
                 'baix ebre': 'Baix Ebre',
+                'bajo ebro': 'Baix Ebre',
+                'bajo ebre': 'Baix Ebre',
+                /* Montsià */
                 'montsia': 'Montsià',
                 'montsià': 'Montsià',
+                'el montsia': 'Montsià',
+                'el montsià': 'Montsià',
+                'montsiá': 'Montsià',
+                /* Alt Empordà */
                 'alt emporda': 'Alt Empordà',
                 'alt empordà': 'Alt Empordà',
+                'alto ampurdan': 'Alt Empordà',
+                'alto ampordan': 'Alt Empordà',
+                /* Baix Empordà */
                 'baix emporda': 'Baix Empordà',
                 'baix empordà': 'Baix Empordà',
+                'bajo ampurdan': 'Baix Empordà',
+                'bajo ampordan': 'Baix Empordà',
+                /* Gironès */
                 'girones': 'Gironès',
                 'gironès': 'Gironès',
+                'el girones': 'Gironès',
+                'el gironès': 'Gironès',
+                'gerones': 'Gironès',
+                /* Pla de l'Estany */
                 'pla de l estany': 'Pla de l\'Estany',
-                'pla de l\x27estany': 'Pla de l\'Estany',
+                'el pla de l estany': 'Pla de l\'Estany',
+                'plana del estanque': 'Pla de l\'Estany',
+                'pla de l estanque': 'Pla de l\'Estany',
+                /* La Garrotxa */
                 'garrotxa': 'La Garrotxa',
                 'la garrotxa': 'La Garrotxa',
+                'la garrocha': 'La Garrotxa',
+                'garrocha': 'La Garrotxa',
+                /* La Selva */
                 'selva': 'La Selva',
                 'la selva': 'La Selva',
+                /* Lluçanès */
                 'llucanes': 'Lluçanès',
-                'lluçanès': 'Lluçanès'
+                'lluçanès': 'Lluçanès',
+                'el llucanes': 'Lluçanès',
+                'el lluçanès': 'Lluçanès',
+                'llusanes': 'Lluçanès'
             };
 
             function stripAccentsLower(str) {
@@ -3955,7 +4093,7 @@
             function normalizeCatalanComarcaName(rawVal) {
                 var clean = String(rawVal || '').trim();
                 if (!clean) return '';
-                var stripped = clean.replace(/^(comarca(?:\s+(?:del|de\s+la|de\s+l'|de\s+les|de\s+els|d')\s+)|comarca\s+de\s+)/i, '').trim();
+                var stripped = clean.replace(/^(?:comarca(?:\s+(?:del|de\s+la|de\s+l['’]|de\s+les|de\s+los|de\s+las|de\s+els|d['’]|de)\s+)|(?:el|la|los|las|les|els)\s+|l['’])/i, '').trim();
                 var keyExact = clean.toLowerCase().replace(/\s+/g, ' ').trim();
                 if (CATALAN_COMARCAS_CANON[keyExact]) return CATALAN_COMARCAS_CANON[keyExact];
                 var keyNoAcc = stripAccentsLower(clean);
@@ -3965,8 +4103,22 @@
                 return clean;
             }
 
-            function extractGroupFromAddress(a) {
-                if (!a || typeof a !== 'object') return '';
+            function detectCatalanComarcaFromDisplayName(displayName) {
+                if (!displayName) return '';
+                var parts = String(displayName).split(',');
+                for (var i = 0; i < parts.length; i++) {
+                    var seg = parts[i].trim();
+                    if (!seg) continue;
+                    var norm = normalizeCatalanComarcaName(seg);
+                    if (norm && norm !== seg) return norm;
+                    var segKey = stripAccentsLower(seg);
+                    if (CATALAN_COMARCAS_CANON[segKey]) return CATALAN_COMARCAS_CANON[segKey];
+                }
+                return '';
+            }
+
+            function extractGroupFromAddress(a, displayName) {
+                if (!a || typeof a !== 'object') return detectCatalanComarcaFromDisplayName(displayName);
                 /* Prioridad solicitada: 1. Comarca (county) -> 2. Provincia (province) -> 3. Comunidad Autónoma (state/region) -> 4. País (country) */
                 var candidates = [
                     a.county,
@@ -3979,10 +4131,13 @@
                 for (var i = 0; i < candidates.length; i++) {
                     var val = candidates[i] ? String(candidates[i]).trim() : '';
                     if (val && !/^\d+$/.test(val)) {
-                        return i === 0 ? normalizeCatalanComarcaName(val) : val;
+                        if (i === 0) return normalizeCatalanComarcaName(val);
+                        var fromDisplay = detectCatalanComarcaFromDisplayName(displayName);
+                        if (fromDisplay) return fromDisplay;
+                        return normalizeCatalanComarcaName(val);
                     }
                 }
-                return '';
+                return detectCatalanComarcaFromDisplayName(displayName);
             }
 
             async function reverseGeocodeDetails(lat, lng) {
@@ -4005,7 +4160,7 @@
                         var num = a.house_number ? (' ' + a.house_number) : '';
                         var city = a.city || a.town || a.village || a.municipality || '';
                         addrStr = [main + num, city].filter(Boolean).join(', ') || data.display_name || null;
-                        groupStr = extractGroupFromAddress(a);
+                        groupStr = extractGroupFromAddress(a, data.display_name);
                         countryCodeStr = normalizeCountryCode(a.country_code);
                     } else if (data && data.display_name) {
                         addrStr = data.display_name;
@@ -4368,7 +4523,7 @@
                             var parts = it.display_name.split(',');
                             var title = parts[0] || it.display_name;
                             var sub = parts.slice(1, 3).join(',').trim();
-                            var grp = extractGroupFromAddress(it.address);
+                            var grp = extractGroupFromAddress(it.address, it.display_name);
                             var cc = (it.address && it.address.country_code) ? normalizeCountryCode(it.address.country_code) : '';
                             return '<button type="button" class="w-full text-left px-4 py-3 hover:bg-black/5 flex items-start gap-3" data-lat="' + escapeHtml(String(it.lat)) + '" data-lng="' + escapeHtml(String(it.lon)) + '" data-name="' + escapeHtml(title) + '" data-address="' + escapeHtml(it.display_name) + '" data-group="' + escapeHtml(grp) + '" data-cc="' + escapeHtml(cc) + '">' +
                                 '<span class="w-8 h-8 rounded-full bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0 mt-0.5 text-sm">📍</span>' +
