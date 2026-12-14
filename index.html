@@ -5258,6 +5258,9 @@
                     '<button type="button" id="copyCoordsBtn" class="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-lg active:scale-95">Copiar</button></div></div>' +
                     (place.notes ? '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60"><span class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Notas</span><p class="text-[14px] text-gray-700 leading-relaxed whitespace-pre-wrap">' + escapeHtml(place.notes) + '</p></div>' : '') +
                     detailVisitsHtml +
+                    ((place.category === 'area_ac' || place.category === 'camping' || place.category === 'parking')
+                        ? '<a href="' + buildPark4NightUrl(place.lat, place.lng, place.name) + '" target="_blank" rel="noopener noreferrer" class="block text-center py-2.5 px-3 rounded-2xl bg-emerald-600 text-white text-[13.5px] font-bold no-underline shadow-sm active:scale-95">🚐 Consultar zona en Park4Night ↗</a>'
+                        : '') +
                     '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
                     '<a href="https://maps.apple.com/?ll=' + place.lat + ',' + place.lng + '&q=' + encodeURIComponent(place.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-3 px-3 rounded-2xl bg-[#007AFF] text-white text-[14px] font-semibold no-underline shadow-sm active:scale-95">Apple Maps</a>' +
                     '<a href="https://www.google.com/maps/search/?api=1&query=' + place.lat + ',' + place.lng + '" target="_blank" rel="noopener noreferrer" class="text-center py-3 px-3 rounded-2xl bg-gray-900 text-white text-[14px] font-semibold no-underline shadow-sm active:scale-95">Google Maps</a>' +
@@ -5965,25 +5968,26 @@
                 });
             }
 
-            async function openAddPlaceModal() {
+            async function openAddPlaceModal(prefill) {
+                var pf = (prefill && typeof prefill === 'object') ? prefill : {};
                 if ($('layerMenu')) $('layerMenu').classList.add('hidden');
                 closeHeaderMenu();
                 if ($('editPlaceId')) $('editPlaceId').value = '';
-                selectedFormVehicle = activeVehicle;
+                selectedFormVehicle = pf.vehicleType ? normalizeVehicleType(pf.vehicleType) : activeVehicle;
                 if ($('formTitle')) $('formTitle').textContent = 'Nuevo lugar · ' + getVehicleIcon(selectedFormVehicle);
-                if ($('formVehicleSection')) $('formVehicleSection').classList.add('hidden');
+                if ($('formVehicleSection')) $('formVehicleSection').classList.toggle('hidden', !pf.vehicleType);
 
                 var center = map ? map.getCenter() : getInitialCenter();
-                var lat = activeLocation ? activeLocation.lat : center.lat;
-                var lng = activeLocation ? activeLocation.lng : center.lng;
-                var addr = activeLocation ? activeLocation.address : '';
-                var initGroup = (activeLocation && activeLocation.group) ? String(activeLocation.group).trim() : '';
-                currentFormCountryCode = (activeLocation && activeLocation.countryCode) ? normalizeCountryCode(activeLocation.countryCode) : '';
-                var initAcc = (activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null;
-                var initAlt = (activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null;
+                var lat = (typeof pf.lat === 'number' && !isNaN(pf.lat)) ? pf.lat : (activeLocation ? activeLocation.lat : center.lat);
+                var lng = (typeof pf.lng === 'number' && !isNaN(pf.lng)) ? pf.lng : (activeLocation ? activeLocation.lng : center.lng);
+                var addr = pf.address ? String(pf.address) : ((typeof pf.lat === 'number') ? '' : (activeLocation ? activeLocation.address : ''));
+                var initGroup = pf.group ? String(pf.group).trim() : ((typeof pf.lat === 'number') ? '' : ((activeLocation && activeLocation.group) ? String(activeLocation.group).trim() : ''));
+                currentFormCountryCode = (typeof pf.lat === 'number') ? '' : ((activeLocation && activeLocation.countryCode) ? normalizeCountryCode(activeLocation.countryCode) : '');
+                var initAcc = (typeof pf.lat === 'number') ? null : ((activeLocation && activeLocation.accuracy !== null && activeLocation.accuracy !== undefined) ? activeLocation.accuracy : null);
+                var initAlt = (typeof pf.elevation === 'number' && !isNaN(pf.elevation)) ? pf.elevation : ((typeof pf.lat === 'number') ? null : ((activeLocation && activeLocation.altitude !== null && activeLocation.altitude !== undefined) ? activeLocation.altitude : null));
 
                 if ($('placeGroupInput')) $('placeGroupInput').value = initGroup;
-                if ($('placeNameInput')) $('placeNameInput').value = '';
+                if ($('placeNameInput')) $('placeNameInput').value = pf.name ? String(pf.name) : '';
                 var nowLocal = isoToDatetimeLocal(Date.now());
                 if ($('placeVisitDateInput')) $('placeVisitDateInput').value = nowLocal;
                 if ($('placeDepartureDateInput')) $('placeDepartureDateInput').value = '';
@@ -5992,14 +5996,14 @@
                 if ($('placeAccuracyInput')) $('placeAccuracyInput').value = '';
                 if ($('placeElevationInput')) $('placeElevationInput').value = '';
                 if ($('placeTemperatureInput')) $('placeTemperatureInput').value = '';
-                if ($('placeNotesInput')) $('placeNotesInput').value = '';
+                if ($('placeNotesInput')) $('placeNotesInput').value = pf.notes ? String(pf.notes) : '';
 
-                selectedCategoryId = activeVehicle === 'coche' ? 'parking' : 'area_ac';
-                selectedHasElectricity = false;
-                selectedHasGreyWater = false;
-                selectedHasBlackWater = false;
-                selectedHasPotableWater = false;
-                selectedIsFree = false;
+                selectedCategoryId = pf.category ? normalizeCategory(pf.category) : (selectedFormVehicle === 'coche' ? 'parking' : 'area_ac');
+                selectedHasElectricity = Boolean(pf.hasElectricity);
+                selectedHasGreyWater = Boolean(pf.hasGreyWater);
+                selectedHasBlackWater = Boolean(pf.hasBlackWater);
+                selectedHasPotableWater = Boolean(pf.hasPotableWater);
+                selectedIsFree = Boolean(pf.isFree);
                 currentFormPhotos = [];
                 currentFormVisits = [normalizeVisitItem({
                     id: createVisitId(),
@@ -8521,18 +8525,42 @@
                     if (dist > radiusKm) continue;
                     var poiCat = mapOsmTagsToCategory(tags);
                     if (!poiCat) continue;
+                    var osmAddr = [tags['addr:street'], tags['addr:housenumber'], tags['addr:postcode'], tags['addr:city'] || tags['addr:town'] || tags['addr:village']].filter(Boolean).join(', ');
+                    var osmDesc = (tags['description:es'] || tags.description || tags['note:es'] || tags.note || '').trim();
+                    var osmWiki = (tags['wikipedia:es'] || tags.wikipedia || '').trim();
+                    var osmWeb = (tags.website || tags['contact:website'] || tags.url || '').trim();
+                    var osmPhone = (tags.phone || tags['contact:phone'] || '').trim();
+                    var osmHours = (tags.opening_hours || '').trim();
+                    var osmEle = (tags.ele && !isNaN(parseFloat(String(tags.ele).replace(',', '.')))) ? Math.round(parseFloat(String(tags.ele).replace(',', '.'))) : null;
+                    var osmServices = {
+                        electricity: tags.power_supply === 'yes' || tags['caravan_site:electricity'] === 'yes' || tags.electricity === 'yes',
+                        greyWater: tags['sanitary_dump_station:grey_water'] === 'yes' || tags.grey_water === 'yes' || tags.sanitary_dump_station === 'yes',
+                        blackWater: tags['sanitary_dump_station:chemical_toilet'] === 'yes' || tags.chemical_toilet === 'yes' || tags.sanitary_dump_station === 'yes',
+                        potableWater: tags.drinking_water === 'yes' || tags.water_point === 'yes' || tags['caravan_site:water'] === 'yes',
+                        fee: tags.fee || '',
+                        capacity: tags['capacity:caravans'] || tags.capacity || '',
+                        operator: tags.operator || ''
+                    };
                     out.push({
                         key: 'poi_' + (el.type || 'n') + '_' + (el.id || i),
                         source: 'poi',
+                        origin: 'OpenStreetMap',
                         name: name,
                         category: poiCat,
                         subtype: osmSubtypeLabel(tags, poiCat),
                         notable: osmIsNotable(tags, poiCat),
                         qid: /^Q\d+$/.test(String(tags.wikidata || '')) ? tags.wikidata : '',
+                        wikipedia: osmWiki,
+                        description: osmDesc,
+                        website: osmWeb,
+                        phone: osmPhone,
+                        openingHours: osmHours,
+                        elevation: osmEle,
+                        services: osmServices,
                         lat: pLat,
                         lng: pLng,
                         distanceKm: dist,
-                        address: tags['addr:street'] ? (tags['addr:street'] + (tags['addr:city'] ? ', ' + tags['addr:city'] : '')) : '',
+                        address: osmAddr,
                         group: ''
                     });
                 }
@@ -8558,11 +8586,13 @@
 
             function buildWikidataQuery(lat, lng, radiusKm) {
                 var vals = Object.keys(WD_CLASSES).map(function (q) { return 'wd:' + q; }).join(' ');
-                return 'SELECT ?item ?itemLabel ?loc ?class ?sl ?her WHERE {' +
+                return 'SELECT ?item ?itemLabel ?itemDescription ?loc ?class ?sl ?her ?wpEs ?wpCa WHERE {' +
                     'SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(' + lng.toFixed(5) + ' ' + lat.toFixed(5) + ')"^^geo:wktLiteral . bd:serviceParam wikibase:radius "' + radiusKm + '" . }' +
                     '{ ?item wdt:P31/wdt:P279* ?class . VALUES ?class { ' + vals + ' } OPTIONAL { ?item wdt:P1435 ?her } }' +
                     ' UNION { ?item wdt:P1435 ?her . }' +
                     ' OPTIONAL { ?item wikibase:sitelinks ?sl }' +
+                    ' OPTIONAL { ?wpEs schema:about ?item ; schema:isPartOf <https://es.wikipedia.org/> . }' +
+                    ' OPTIONAL { ?wpCa schema:about ?item ; schema:isPartOf <https://ca.wikipedia.org/> . }' +
                     ' SERVICE wikibase:label { bd:serviceParam wikibase:language "es,ca,en". }' +
                     '} LIMIT 600';
             }
@@ -8587,7 +8617,10 @@
                         if (!m) return;
                         var cq = r.class && r.class.value ? r.class.value.split('/').pop() : '';
                         var info = WD_CLASSES[cq] || null;
-                        var e = byQid[qid] || (byQid[qid] = { qid: qid, name: label, lat: parseFloat(m[2]), lng: parseFloat(m[1]), cat: null, sub: '', sl: 0, her: false });
+                        var e = byQid[qid] || (byQid[qid] = { qid: qid, name: label, desc: '', wp: '', lat: parseFloat(m[2]), lng: parseFloat(m[1]), cat: null, sub: '', sl: 0, her: false });
+                        if (r.itemDescription && r.itemDescription.value && !e.desc) e.desc = r.itemDescription.value.trim();
+                        if (r.wpEs && r.wpEs.value && !e.wp) e.wp = 'es:' + decodeURIComponent(r.wpEs.value.split('/wiki/').pop() || '').replace(/_/g, ' ');
+                        else if (r.wpCa && r.wpCa.value && !e.wp) e.wp = 'ca:' + decodeURIComponent(r.wpCa.value.split('/wiki/').pop() || '').replace(/_/g, ' ');
                         if (r.her) e.her = true;
                         if (r.sl) e.sl = Math.max(e.sl, parseInt(r.sl.value, 10) || 0);
                         if (info && (!e.cat || WD_PRIORITY.indexOf(info[0]) < WD_PRIORITY.indexOf(e.cat))) { e.cat = info[0]; e.sub = info[1]; }
@@ -8603,8 +8636,8 @@
                         var dist = haversineKm(lat, lng, e.lat, e.lng);
                         if (dist > radiusKm) return;
                         out.push({
-                            key: 'wd_' + e.qid, source: 'poi', name: e.name, category: e.cat, subtype: e.sub,
-                            notable: !!(e.her || e.sl >= 1), qid: e.qid,
+                            key: 'wd_' + e.qid, source: 'poi', origin: 'Wikidata', name: e.name, category: e.cat, subtype: e.sub,
+                            notable: !!(e.her || e.sl >= 1), qid: e.qid, wikipedia: e.wp, description: e.desc,
                             lat: e.lat, lng: e.lng, distanceKm: dist, address: '', group: ''
                         });
                     });
@@ -8644,8 +8677,8 @@
                         if (isNaN(pLat) || isNaN(pLng)) return;
                         var dist = haversineKm(lat, lng, pLat, pLng);
                         if (dist > radiusKm) return;
-                        out.push({ key: 'wp_' + it.pageid, source: 'poi', name: title.replace(/\s*\([^)]*\)\s*$/, ''), category: cat,
-                                   subtype: osmSubtypeLabel({ name: title }, cat), notable: true, qid: '',
+                        out.push({ key: 'wp_' + it.pageid, source: 'poi', origin: 'Wikipedia', name: title.replace(/\s*\([^)]*\)\s*$/, ''), category: cat,
+                                   subtype: osmSubtypeLabel({ name: title }, cat), notable: true, qid: '', wikipedia: 'es:' + title,
                                    lat: pLat, lng: pLng, distanceKm: dist, address: '', group: '' });
                     });
                     return out;
@@ -8675,7 +8708,15 @@
                             if ((c.category === w.category && d < 0.08) || (sameName && d < 0.5)) { o = c; break; }
                         }
                     }
-                    if (o) { if (w.notable) o.notable = true; if (!o.subtype && w.subtype) o.subtype = w.subtype; return; }
+                    if (o) {
+                        if (w.notable) o.notable = true;
+                        if (!o.subtype && w.subtype) o.subtype = w.subtype;
+                        if (!o.qid && w.qid) o.qid = w.qid;
+                        if (!o.wikipedia && w.wikipedia) o.wikipedia = w.wikipedia;
+                        if (!o.description && w.description) o.description = w.description;
+                        o.origin = 'OpenStreetMap + Wikidata';
+                        return;
+                    }
                     extra.push(w);
                 });
                 return dedupePois(osmItems.concat(extra));
@@ -8796,6 +8837,252 @@
                 }).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
             }
 
+            function buildPark4NightUrl(lat, lng, name) {
+                var nLat = parseCoordSafe(lat), nLng = parseCoordSafe(lng);
+                if (!isNaN(nLat) && !isNaN(nLng)) {
+                    return 'https://park4night.com/es/search?lat=' + nLat.toFixed(5) + '&lng=' + nLng.toFixed(5) + '&z=14';
+                }
+                return 'https://park4night.com/es/search?q=' + encodeURIComponent(String(name || ''));
+            }
+
+            var poiWikiSummaryCache = {};
+            async function fetchPoiRichSummary(item) {
+                if (!item) return null;
+                var cacheKey = item.qid || item.wikipedia || (item.name + '|' + Number(item.lat).toFixed(4) + ',' + Number(item.lng).toFixed(4));
+                if (poiWikiSummaryCache[cacheKey]) return poiWikiSummaryCache[cacheKey];
+                if (navigator.onLine === false) return null;
+
+                var lang = 'es';
+                var pageTitle = '';
+                var rawWp = String(item.wikipedia || '').trim();
+                if (rawWp) {
+                    var colonIdx = rawWp.indexOf(':');
+                    if (colonIdx > 0 && colonIdx <= 4) {
+                        lang = rawWp.slice(0, colonIdx).toLowerCase();
+                        pageTitle = rawWp.slice(colonIdx + 1).trim();
+                    } else {
+                        pageTitle = rawWp;
+                    }
+                }
+
+                try {
+                    /* 1. Si tenemos QID de Wikidata sin título de Wikipedia, resolver sitelink es/ca/en */
+                    if (!pageTitle && item.qid && /^Q\d+$/.test(item.qid)) {
+                        var wdUrl = 'https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + encodeURIComponent(item.qid) +
+                            '&props=sitelinks|descriptions&languages=es|ca|en&sitefilter=eswiki|cawiki|enwiki&format=json&origin=*';
+                        var wdRes = await fetch(wdUrl);
+                        if (wdRes.ok) {
+                            var wdData = await wdRes.json();
+                            var ent = wdData && wdData.entities && wdData.entities[item.qid];
+                            if (ent) {
+                                var sl = ent.sitelinks || {};
+                                if (sl.eswiki && sl.eswiki.title) { lang = 'es'; pageTitle = sl.eswiki.title; }
+                                else if (sl.cawiki && sl.cawiki.title) { lang = 'ca'; pageTitle = sl.cawiki.title; }
+                                else if (sl.enwiki && sl.enwiki.title) { lang = 'en'; pageTitle = sl.enwiki.title; }
+                                var descs = ent.descriptions || {};
+                                var fallbackDesc = (descs.es && descs.es.value) || (descs.ca && descs.ca.value) || (descs.en && descs.en.value) || '';
+                                if (!pageTitle && fallbackDesc) {
+                                    var dOnly = { extract: fallbackDesc, thumb: '', url: 'https://www.wikidata.org/wiki/' + item.qid, lang: 'wikidata' };
+                                    poiWikiSummaryCache[cacheKey] = dOnly;
+                                    return dOnly;
+                                }
+                            }
+                        }
+                    }
+
+                    /* 2. Si seguimos sin título y es un lugar destacado o monumento/iglesia/naturaleza, buscar artículo cercano por nombre */
+                    if (!pageTitle && item.name && item.category !== 'restaurante' && item.category !== 'area_ac' && item.category !== 'camping') {
+                        var gsUrl = 'https://es.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=' +
+                            Number(item.lat).toFixed(5) + '%7C' + Number(item.lng).toFixed(5) + '&gsradius=600&gslimit=10&format=json&origin=*';
+                        var gsRes = await fetch(gsUrl);
+                        if (gsRes.ok) {
+                            var gsData = await gsRes.json();
+                            var gsList = (gsData && gsData.query && gsData.query.geosearch) || [];
+                            var normCmp = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+                            var targetN = normCmp(item.name);
+                            for (var gi = 0; gi < gsList.length; gi++) {
+                                var candN = normCmp(gsList[gi].title);
+                                if (candN && targetN && (candN === targetN || (candN.length > 4 && targetN.indexOf(candN) >= 0) || (targetN.length > 4 && candN.indexOf(targetN) >= 0))) {
+                                    lang = 'es';
+                                    pageTitle = gsList[gi].title;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (pageTitle) {
+                        var sumUrl = 'https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(pageTitle.replace(/ /g, '_'));
+                        var sumRes = await fetch(sumUrl, { headers: { 'Accept': 'application/json' } });
+                        if (sumRes.ok) {
+                            var sumData = await sumRes.json();
+                            if (sumData && sumData.extract) {
+                                var parsed = {
+                                    extract: String(sumData.extract).trim(),
+                                    thumb: (sumData.thumbnail && sumData.thumbnail.source) ? sumData.thumbnail.source : '',
+                                    url: (sumData.content_urls && sumData.content_urls.desktop && sumData.content_urls.desktop.page) ? sumData.content_urls.desktop.page : ('https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(pageTitle.replace(/ /g, '_'))),
+                                    lang: lang
+                                };
+                                poiWikiSummaryCache[cacheKey] = parsed;
+                                return parsed;
+                            }
+                        }
+                    }
+                } catch (e) {}
+                return null;
+            }
+
+            async function openZonePoiDetailSheet(item) {
+                var content = $('detailContent');
+                if (!item || !content) return;
+                openDetailPlaceId = null;
+
+                var cat = getCategoryById(item.category);
+                var isAreaAc = item.category === 'area_ac';
+                var isCamperRelated = (item.category === 'area_ac' || item.category === 'camping' || item.category === 'parking');
+                var coordsStr = formatCoords(item.lat, item.lng);
+                var distText = item.distanceKm < 1 ? Math.round(item.distanceKm * 1000) + ' m' : item.distanceKm.toFixed(1) + ' km';
+
+                var headerBadge = isAreaAc
+                    ? '<div class="w-12 h-14 rounded-xl overflow-hidden shrink-0 shadow-sm bg-white border border-gray-200"><img src="' + AREA_AC_SIGN_URI + '" alt="Área AC" class="w-full h-full object-cover" /></div>'
+                    : '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white shrink-0 shadow-sm" style="background-color:' + cat.color + ';">' + cat.icon + '</div>';
+
+                var svc = item.services || {};
+                var servicesHtml = '';
+                if (isCamperRelated && (svc.electricity || svc.greyWater || svc.blackWater || svc.potableWater || svc.fee || svc.capacity || svc.operator)) {
+                    var pills = [];
+                    if (svc.electricity) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-red-50 text-red-600 border border-red-200">⚡ Electricidad</span>');
+                    if (svc.greyWater) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">💧 Aguas grises</span>');
+                    if (svc.blackWater) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">🚽 Aguas negras</span>');
+                    if (svc.potableWater) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">🚰 Agua potable</span>');
+                    if (svc.fee) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">💶 Tarifa: ' + escapeHtml(svc.fee === 'no' ? 'Gratis' : (svc.fee === 'yes' ? 'De pago' : svc.fee)) + '</span>');
+                    if (svc.capacity) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-slate-100 text-slate-700">🚐 Plazas: ' + escapeHtml(svc.capacity) + '</span>');
+                    if (svc.operator) pills.push('<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11.5px] font-semibold bg-slate-100 text-slate-700">🏢 ' + escapeHtml(svc.operator) + '</span>');
+                    servicesHtml =
+                        '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2">' +
+                        '<span class="block text-[11px] font-bold uppercase tracking-wider text-gray-400">🚐 Servicios y equipamiento</span>' +
+                        '<div class="flex flex-wrap gap-1.5">' + pills.join('') + '</div>' +
+                        '</div>';
+                }
+
+                var initialDesc = item.description ? escapeHtml(item.description) : '';
+                var canQueryWiki = Boolean(item.wikipedia || item.qid || (item.category !== 'restaurante' && item.category !== 'area_ac' && item.category !== 'camping'));
+
+                var infoCardHtml =
+                    '<div id="poiDetailInfoCard" class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-2.5">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">📖 Información detallada</span>' +
+                    '<span class="text-[10.5px] font-semibold text-gray-400">' + escapeHtml(item.origin || 'OpenStreetMap') + '</span>' +
+                    '</div>' +
+                    '<div id="poiDetailThumbWrap" class="hidden rounded-xl overflow-hidden border border-gray-200 bg-gray-100 max-h-48">' +
+                    '<img id="poiDetailThumbImg" src="" alt="' + escapeAttr(item.name) + '" class="w-full h-44 object-cover" />' +
+                    '</div>' +
+                    '<p id="poiDetailExtract" class="text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line">' +
+                    (initialDesc || (canQueryWiki && navigator.onLine !== false ? 'Cargando explicación detallada...' : ('Punto de interés clasificado como ' + escapeHtml(item.subtype || cat.label) + ' a ' + distText + ' de tu ubicación.'))) +
+                    '</p>' +
+                    '<div id="poiDetailLinksRow" class="flex flex-wrap gap-2 pt-0.5">' +
+                    (item.website ? '<a href="' + escapeAttr(item.website) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 text-[#007AFF] text-[12px] font-semibold no-underline">🌐 Web oficial</a>' : '') +
+                    (item.phone ? '<a href="tel:' + escapeAttr(item.phone) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-semibold no-underline">📞 ' + escapeHtml(item.phone) + '</a>' : '') +
+                    '</div>' +
+                    '</div>';
+
+                var p4nCardHtml = isCamperRelated
+                    ? '<div class="rounded-2xl p-3.5 bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-3">' +
+                      '<div class="min-w-0">' +
+                      '<div class="text-[13px] font-bold text-emerald-950">🚐 Ver ficha y reseñas en Park4Night</div>' +
+                      '<div class="text-[11.5px] text-emerald-800/85 leading-snug">Consulta fotos recientes, comentarios y estado de pernocta en esta zona.</div>' +
+                      '</div>' +
+                      '<a href="' + buildPark4NightUrl(item.lat, item.lng, item.name) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 text-white text-[12px] font-bold no-underline shadow-sm active:scale-95">Park4Night ↗</a>' +
+                      '</div>'
+                    : '';
+
+                content.innerHTML =
+                    '<div class="flex items-start justify-between gap-3">' +
+                    '<div class="flex items-center gap-3 min-w-0">' + headerBadge +
+                    '<div class="min-w-0"><h3 class="text-[18.5px] font-bold text-gray-900 leading-tight">' + escapeHtml(item.name) + (item.notable ? ' <span title="Destacado">⭐</span>' : '') + '</h3>' +
+                    '<div class="flex flex-wrap items-center gap-1.5 mt-1">' +
+                    '<span class="text-xs font-bold uppercase tracking-wide" style="color:' + cat.color + ';">' + escapeHtml(item.subtype || cat.label) + '</span>' +
+                    '<span class="text-[11px] font-bold bg-blue-50 text-[#104191] px-2 py-0.5 rounded-full">📏 A ' + distText + '</span>' +
+                    (item.elevation !== null && item.elevation !== undefined ? '<span class="text-[11px] font-semibold bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">⛰️ ' + item.elevation + ' m</span>' : '') +
+                    '</div></div></div>' +
+                    '<button type="button" id="closeDetailInnerBtn" class="w-8 h-8 rounded-full bg-gray-200/90 text-gray-600 flex items-center justify-center font-bold text-sm shrink-0">✕</button>' +
+                    '</div>' +
+                    infoCardHtml +
+                    servicesHtml +
+                    p4nCardHtml +
+                    '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60 space-y-1.5">' +
+                    (item.address ? '<p class="text-[13.5px] text-gray-800 leading-snug">' + escapeHtml(item.address) + '</p>' : '') +
+                    (item.openingHours ? '<p class="text-[12px] text-gray-600">🕒 Horario: ' + escapeHtml(item.openingHours) + '</p>' : '') +
+                    '<div class="flex items-center justify-between gap-2"><p class="text-[12px] font-mono text-gray-400">' + coordsStr + '</p>' +
+                    '<button type="button" id="poiCopyCoordsBtn" class="text-[11px] font-semibold text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-1 rounded-lg active:scale-95">Copiar</button></div>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
+                    '<a href="https://maps.apple.com/?ll=' + item.lat + ',' + item.lng + '&q=' + encodeURIComponent(item.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-3 px-3 rounded-2xl bg-[#007AFF] text-white text-[14px] font-semibold no-underline shadow-sm active:scale-95">Apple Maps</a>' +
+                    '<a href="https://www.google.com/maps/search/?api=1&query=' + item.lat + ',' + item.lng + '" target="_blank" rel="noopener noreferrer" class="text-center py-3 px-3 rounded-2xl bg-gray-900 text-white text-[14px] font-semibold no-underline shadow-sm active:scale-95">Google Maps</a>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-2 gap-2">' +
+                    '<button type="button" id="poiDetailMapBtn" class="py-2.5 rounded-2xl bg-white border border-gray-200 text-[#007AFF] text-[13px] font-semibold active:scale-95">📍 Ver en mapa</button>' +
+                    '<button type="button" id="poiDetailSaveBtn" class="py-2.5 rounded-2xl bg-[#FF9F24] text-white text-[13px] font-bold shadow-sm active:scale-95">➕ Guardar en mis sitios</button>' +
+                    '</div>';
+
+                on('closeDetailInnerBtn', 'click', function () { closeOverlay('detailModal'); });
+                on('poiCopyCoordsBtn', 'click', function () { copyTextToClipboard(coordsStr, 'Coordenadas copiadas'); });
+                on('poiDetailMapBtn', 'click', function () {
+                    closeOverlay('detailModal');
+                    if ($('zoneResultsPanel')) $('zoneResultsPanel').classList.add('hidden');
+                    switchViewMode('map');
+                    if (map) map.flyTo([item.lat, item.lng], 16, { duration: 0.8 });
+                    setTempMarker(item.lat, item.lng);
+                    showToast('📍 ' + item.name, 2000);
+                });
+                on('poiDetailSaveBtn', 'click', function () {
+                    var extEl = $('poiDetailExtract');
+                    var descText = extEl ? extEl.textContent.trim() : (item.description || '');
+                    if (descText === 'Cargando explicación detallada...') descText = item.description || '';
+                    closeOverlay('detailModal');
+                    if ($('zoneResultsPanel')) $('zoneResultsPanel').classList.add('hidden');
+                    openAddPlaceModal({
+                        name: item.name,
+                        lat: item.lat,
+                        lng: item.lng,
+                        category: item.category,
+                        address: item.address || '',
+                        elevation: item.elevation,
+                        notes: descText,
+                        hasElectricity: Boolean(svc.electricity),
+                        hasGreyWater: Boolean(svc.greyWater),
+                        hasBlackWater: Boolean(svc.blackWater),
+                        hasPotableWater: Boolean(svc.potableWater),
+                        isFree: svc.fee === 'no'
+                    });
+                });
+
+                openOverlay('detailModal');
+
+                if (canQueryWiki) {
+                    var rich = await fetchPoiRichSummary(item);
+                    var exEl = $('poiDetailExtract');
+                    if (rich && rich.extract && exEl) {
+                        exEl.textContent = rich.extract;
+                        if (rich.thumb && $('poiDetailThumbImg') && $('poiDetailThumbWrap')) {
+                            $('poiDetailThumbImg').src = rich.thumb;
+                            $('poiDetailThumbWrap').classList.remove('hidden');
+                        }
+                        if (rich.url && $('poiDetailLinksRow')) {
+                            var wpLink = document.createElement('a');
+                            wpLink.href = rich.url;
+                            wpLink.target = '_blank';
+                            wpLink.rel = 'noopener noreferrer';
+                            wpLink.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-[12px] font-semibold no-underline';
+                            wpLink.textContent = rich.lang === 'wikidata' ? '🔗 Ficha Wikidata ↗' : '📚 Leer en Wikipedia ↗';
+                            $('poiDetailLinksRow').appendChild(wpLink);
+                        }
+                    } else if (!initialDesc && exEl) {
+                        exEl.textContent = 'Punto de interés clasificado como ' + (item.subtype || cat.label) + ' a ' + distText + ' de tu ubicación.' + (item.address ? ' Ubicado en ' + item.address + '.' : '');
+                    }
+                }
+            }
+
             function renderZonePoiList() {
                 var listEl = $('zonePoiList');
                 if (!listEl) return;
@@ -8805,35 +9092,35 @@
 
                 if (!filtered.length) { listEl.innerHTML = ''; return; }
 
-                listEl.innerHTML = filtered.map(function (it) {
+                listEl.innerHTML = filtered.map(function (it, idx) {
                     var cat = getCategoryById(it.category);
                     var distText = it.distanceKm < 1 ? Math.round(it.distanceKm * 1000) + ' m' : it.distanceKm.toFixed(1) + ' km';
                     var savedTag = it.source === 'saved' ? ' · Mi sitio ' + getVehicleIcon(it.vehicleType) : '';
 
-                    return '<button type="button" data-zone-focus-lat="' + it.lat + '" data-zone-focus-lng="' + it.lng + '" data-zone-saved-id="' + (it.id || '') + '" data-zone-name="' + escapeAttr(it.name) + '" class="zone-focus-btn w-full text-left px-4 py-2.5 hover:bg-black/5 flex items-center gap-3">' +
+                    return '<button type="button" data-zone-item-idx="' + idx + '" class="zone-focus-btn w-full text-left px-4 py-2.5 hover:bg-black/5 flex items-center gap-3">' +
                         '<span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-xl" style="background:' + cat.color + '18">' + cat.icon + '</span>' +
                         '<div class="min-w-0 flex-1"><div class="text-[14.5px] font-bold text-gray-900 truncate">' + escapeHtml(it.name) + (it.notable ? ' <span title="Destacado">⭐</span>' : '') + '</div>' +
                         '<div class="text-[12px] text-gray-500 truncate">' + escapeHtml(it.subtype || cat.label) + escapeHtml(savedTag) + ' · <strong>' + distText + '</strong>' + (it.address ? ' · ' + escapeHtml(it.address) : '') + '</div></div>' +
+                        '<span class="text-gray-400 text-base font-bold shrink-0">›</span>' +
                     '</button>';
                 }).join('');
 
                 listEl.querySelectorAll('.zone-focus-btn').forEach(function (b) {
                     b.addEventListener('click', function () {
-                        var fLat = parseFloat(b.getAttribute('data-zone-focus-lat'));
-                        var fLng = parseFloat(b.getAttribute('data-zone-focus-lng'));
-                        var sId = b.getAttribute('data-zone-saved-id');
-                        var pName = b.getAttribute('data-zone-name') || '';
+                        var idx = parseInt(b.getAttribute('data-zone-item-idx'), 10);
+                        var it = filtered[idx];
+                        if (!it) return;
                         closeOverlay('zonePoiModal');
-                        if ($('zoneResultsPanel')) $('zoneResultsPanel').classList.add('hidden');
                         switchViewMode('map');
-                        if (!isNaN(fLat) && !isNaN(fLng) && map) {
-                            map.flyTo([fLat, fLng], 16, { duration: 0.8 });
+                        if (!isNaN(it.lat) && !isNaN(it.lng) && map) {
+                            map.flyTo([it.lat, it.lng], 16, { duration: 0.8 });
                         }
-                        if (sId) {
-                            setTimeout(function () { openPlaceDetailSheet(sId); }, 350);
-                        } else if (!isNaN(fLat) && !isNaN(fLng)) {
-                            setTempMarker(fLat, fLng);
-                            if (pName) showToast('📍 ' + pName, 2200);
+                        if (it.source === 'saved' && it.id) {
+                            if ($('zoneResultsPanel')) $('zoneResultsPanel').classList.add('hidden');
+                            openPlaceDetailSheet(it.id);
+                        } else {
+                            setTempMarker(it.lat, it.lng);
+                            openZonePoiDetailSheet(it);
                         }
                     });
                 });
