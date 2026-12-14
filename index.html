@@ -2025,7 +2025,10 @@
                     <div id="zonePoiDetailText" class="text-[11.5px] font-medium text-blue-900/85 mt-1 leading-snug"></div>
                 </div>
 
-                <button type="button" id="zoneVisualizeBtn" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform disabled:opacity-60">Visualizar</button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="zoneVisualizeBtn" class="w-full py-3 rounded-2xl bg-[#007AFF] text-white font-bold text-[15px] shadow-md shadow-blue-500/25 active:scale-[0.98] transition-transform disabled:opacity-60">Visualizar</button>
+                    <button type="button" id="zonePark4NightBtn" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-bold text-[14.5px] shadow-md shadow-emerald-600/25 active:scale-[0.98] transition-transform flex items-center justify-center gap-1.5"><span>🚐</span><span>Park4Night</span></button>
+                </div>
             </div>
         </div>
     </div>
@@ -7532,6 +7535,18 @@
                     openZonePoiModal(zoneState.lat, zoneState.lng);
                 });
                 on('closeZoneResultsBtn', 'click', function () { var pn = $('zoneResultsPanel'); if (pn) pn.classList.add('hidden'); });
+                on('zonePark4NightBtn', 'click', function () {
+                    var nLat = parseCoordSafe(zoneState.lat), nLng = parseCoordSafe(zoneState.lng);
+                    if (isNaN(nLat) || isNaN(nLng)) {
+                        if (userGpsCoords) { nLat = parseCoordSafe(userGpsCoords.lat); nLng = parseCoordSafe(userGpsCoords.lng); }
+                        else if (map) { var c = map.getCenter(); nLat = c.lat; nLng = c.lng; }
+                    }
+                    if (isNaN(nLat) || isNaN(nLng)) { showToast('No hay coordenadas disponibles'); return; }
+                    var lbl = ($('zoneResultsName') && $('zoneResultsName').textContent) ? $('zoneResultsName').textContent : '';
+                    var url = buildPark4NightUrl(nLat, nLng, lbl);
+                    closeOverlay('zonePoiModal');
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                });
                 on('zoneVisualizeBtn', 'click', function () {
                     var n = getZoneFilteredItems().length;
                     closeOverlay('zonePoiModal');
