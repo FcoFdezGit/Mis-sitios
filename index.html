@@ -1223,7 +1223,7 @@
                     <span id="pendingSyncLabel">0 pendientes</span>
                 </button>
                 <button id="gpsZoneBtn" type="button" aria-label="Lugares interés" class="hidden ios-glass pointer-events-auto inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full text-[#104191] border border-blue-200/90 bg-white/95 font-bold text-[12.5px] shadow-lg active:scale-95 transition-all whitespace-nowrap">
-                    <span>🧭</span>
+                    <span>⭐</span>
                     <span>Lugares interés</span>
                 </button>
                 <div id="listPillWrapper" class="ios-glass pointer-events-auto relative flex flex-col items-start justify-center px-3.5 py-2 min-h-[44px] max-w-[calc(100vw-92px)] rounded-[22px] text-gray-900 font-semibold text-[14.5px]">
@@ -1609,9 +1609,9 @@
                 <div id="formVisitsHistorySection" class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200/80 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-xs font-bold uppercase tracking-wider text-gray-600">📅 Histórico de visitas</span>
-                                <span id="formVisitsCountBadge" class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-extrabold">1 visita</span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-bold uppercase tracking-wider text-gray-600 whitespace-nowrap">📅 Histórico de visitas</span>
+                                <span id="formVisitsCountBadge" class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-extrabold whitespace-nowrap shrink-0">1 visita</span>
                             </div>
                             <p class="text-[11px] text-gray-400 mt-0.5 leading-snug">Registra cada estancia en este mismo lugar sin duplicar iconos en el mapa.</p>
                         </div>
@@ -2771,7 +2771,8 @@
                     isFree: isFreeVal,
                     price: isFreeVal ? 0 : ((priceVal !== null && priceVal >= 0) ? priceVal : null),
                     priceElectricity: (priceElecVal !== null && priceElecVal >= 0) ? priceElecVal : null,
-                    notes: v.notes ? String(v.notes) : ''
+                    notes: v.notes ? String(v.notes) : '',
+                    photos: Array.isArray(v.photos) ? v.photos.map(sanitizePhotoDataUrl).filter(Boolean) : []
                 };
             }
 
@@ -5193,6 +5194,16 @@
                                 (hasVPriceElec ? '<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold">⚡ Con luz: ' + Number(v.priceElectricity).toFixed(2).replace(/\.00$/, '') + ' €</span>' : '') +
                             '</div>' : '') +
                             (v.notes ? '<p class="text-[12.5px] text-gray-600 leading-snug whitespace-pre-wrap pt-0.5">' + escapeHtml(v.notes) + '</p>' : '') +
+                            ((Array.isArray(v.photos) && v.photos.length > 0)
+                                ? '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">' +
+                                  v.photos.map(function (vPhSrc, pIdx) {
+                                      return '<button type="button" data-detail-visit-idx="' + idx + '" data-detail-visit-photo="' + pIdx + '" class="relative shrink-0 w-[96px] h-[74px] bg-gray-100 rounded-xl overflow-hidden border border-gray-200 shadow-sm active:scale-95">' +
+                                          '<img src="' + getRenderablePhotoSrc(vPhSrc) + '" alt="Foto visita ' + (pIdx + 1) + '" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                                          '<div class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[9px] font-medium p-1 flex-col items-center justify-center text-center"><span>🖼️</span><span>HEIC</span></div>' +
+                                          '</button>';
+                                  }).join('') +
+                                  '</div>'
+                                : '') +
                             '</div>';
                     }).join('');
                     detailVisitsHtml =
@@ -5294,6 +5305,16 @@
                 });
                 content.querySelectorAll('[data-lb-idx]').forEach(function (btn) {
                     btn.addEventListener('click', function () { openLightbox(userPhotos, parseInt(btn.dataset.lbIdx, 10), place.name); });
+                });
+                content.querySelectorAll('[data-detail-visit-idx]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var vIdx = parseInt(btn.dataset.detailVisitIdx, 10);
+                        var pIdx = parseInt(btn.dataset.detailVisitPhoto, 10);
+                        var vItem = placeVisits[vIdx];
+                        if (!vItem || !Array.isArray(vItem.photos) || !vItem.photos.length) return;
+                        var vNum = visitCount - vIdx;
+                        openLightbox(vItem.photos, pIdx, place.name + ' · Visita #' + vNum);
+                    });
                 });
                 on('openAreaSignBtn', 'click', function () { openLightbox([AREA_AC_SIGN_URI], 0, place.name + ' · Área AC'); });
 
@@ -5693,7 +5714,8 @@
                     nights: null,
                     price: null,
                     priceElectricity: null,
-                    notes: ''
+                    notes: '',
+                    photos: []
                 }, '');
                 currentFormVisits.unshift(newVisit);
                 syncTopFieldsFromPrimaryVisit();
@@ -5778,6 +5800,33 @@
                         '<div class="bg-white rounded-xl px-2.5 py-1.5 border border-gray-200/70">' +
                         '<label class="block text-[9.5px] font-semibold uppercase text-gray-400">Notas de esta visita</label>' +
                         '<textarea rows="2" data-visit-idx="' + idx + '" data-visit-field="notes" placeholder="Comentarios de esta estancia..." class="w-full text-[13px] text-gray-800 bg-transparent outline-none resize-none leading-snug">' + escapeHtml(v.notes || '') + '</textarea>' +
+                        '</div>' +
+
+                        '<div class="bg-white rounded-xl px-2.5 py-2 border border-gray-200/70 space-y-2">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                        '<span class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">📷 Fotos de esta visita (' + (Array.isArray(v.photos) ? v.photos.length : 0) + ')</span>' +
+                        '<div class="flex items-center gap-1.5">' +
+                        '<label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#007AFF]/10 text-[#007AFF] text-[11px] font-bold active:scale-95 cursor-pointer whitespace-nowrap">' +
+                        '<span>📸</span><span>Hacer / Añadir foto</span>' +
+                        '<input type="file" accept="image/*" multiple data-visit-photo-input="' + idx + '" class="hidden" />' +
+                        '</label>' +
+                        '</div>' +
+                        '</div>' +
+                        '<div data-visit-photo-busy="' + idx + '" class="hidden items-center gap-1.5 text-[11px] text-[#007AFF] bg-[#007AFF]/5 px-2.5 py-1.5 rounded-lg">' +
+                        '<div class="w-3 h-3 border-2 border-[#007AFF] border-t-transparent rounded-full animate-spin"></div>' +
+                        '<span>Procesando foto...</span>' +
+                        '</div>' +
+                        ((Array.isArray(v.photos) && v.photos.length > 0)
+                            ? '<div class="grid grid-cols-4 gap-1.5 pt-0.5">' +
+                              v.photos.map(function (phSrc, pIdx) {
+                                  return '<div class="relative aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200">' +
+                                      '<img src="' + getRenderablePhotoSrc(phSrc) + '" alt="Foto visita ' + (pIdx + 1) + '" data-visit-lb-idx="' + idx + '" data-visit-lb-photo="' + pIdx + '" loading="lazy" decoding="async" class="w-full h-full object-cover cursor-pointer" onerror="this.style.display=\'none\';this.nextElementSibling.classList.remove(\'hidden\');this.nextElementSibling.classList.add(\'flex\');" />' +
+                                      '<div data-visit-lb-idx="' + idx + '" data-visit-lb-photo="' + pIdx + '" class="hidden absolute inset-0 bg-gray-100 text-gray-500 text-[9px] font-medium p-1 flex-col items-center justify-center text-center cursor-pointer"><span>🖼️</span><span>HEIC</span></div>' +
+                                      '<button type="button" data-rm-visit-photo-idx="' + idx + '" data-rm-visit-photo="' + pIdx + '" aria-label="Eliminar foto" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow">×</button>' +
+                                      '</div>';
+                              }).join('') +
+                              '</div>'
+                            : '') +
                         '</div>' +
                         '</div>';
                 }).join('');
@@ -5864,6 +5913,53 @@
                         if (idx === 0) syncTopFieldsFromPrimaryVisit();
                         renderFormVisitsHistory();
                         showToast('Visita eliminada del histórico', 1500);
+                    });
+                });
+
+                listEl.querySelectorAll('[data-visit-photo-input]').forEach(function (inp) {
+                    inp.addEventListener('change', async function (e) {
+                        var idx = parseInt(inp.dataset.visitPhotoInput, 10);
+                        var v = currentFormVisits[idx];
+                        var files = Array.from((e.target && e.target.files) ? e.target.files : []);
+                        if (!v || !files.length) return;
+                        if (!Array.isArray(v.photos)) v.photos = [];
+                        var busyEl = listEl.querySelector('[data-visit-photo-busy="' + idx + '"]');
+                        if (busyEl) { busyEl.classList.remove('hidden'); busyEl.classList.add('flex'); }
+                        var added = 0;
+                        for (var i = 0; i < files.length; i++) {
+                            try {
+                                var photoUrl = await compressImageFile(files[i]);
+                                if (photoUrl) { v.photos.push(photoUrl); added++; }
+                            } catch (err) {}
+                        }
+                        if (busyEl) { busyEl.classList.add('hidden'); busyEl.classList.remove('flex'); }
+                        inp.value = '';
+                        renderFormVisitsHistory();
+                        if (added) showToast(added + (added === 1 ? ' foto añadida a la visita' : ' fotos añadidas a la visita'), 1500);
+                    });
+                });
+
+                listEl.querySelectorAll('[data-visit-lb-idx]').forEach(function (el) {
+                    el.addEventListener('click', function () {
+                        var idx = parseInt(el.dataset.visitLbIdx, 10);
+                        var pIdx = parseInt(el.dataset.visitLbPhoto, 10);
+                        var v = currentFormVisits[idx];
+                        if (!v || !Array.isArray(v.photos) || !v.photos.length) return;
+                        var nm = $('placeNameInput') ? $('placeNameInput').value.trim() : '';
+                        var vNum = currentFormVisits.length - idx;
+                        openLightbox(v.photos, pIdx, (nm ? (nm + ' · ') : '') + 'Visita #' + vNum);
+                    });
+                });
+
+                listEl.querySelectorAll('[data-rm-visit-photo]').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        var idx = parseInt(btn.dataset.rmVisitPhotoIdx, 10);
+                        var pIdx = parseInt(btn.dataset.rmVisitPhoto, 10);
+                        var v = currentFormVisits[idx];
+                        if (!v || !Array.isArray(v.photos)) return;
+                        v.photos.splice(pIdx, 1);
+                        renderFormVisitsHistory();
                     });
                 });
             }
@@ -6159,6 +6255,10 @@
                     var pVisits = getPlaceVisits(p);
                     var visitsXml = pVisits.length
                         ? '\n            <visits>\n' + pVisits.map(function (v) {
+                            var vPhotos = Array.isArray(v.photos) ? v.photos : [];
+                            var vImgsXml = vPhotos.length
+                                ? '<images>' + vPhotos.map(function (vph) { return '<image><![CDATA[' + vph + ']]></image>'; }).join('') + '</images>'
+                                : '';
                             return '                <visit>' +
                                 '<id>' + escapeXml(v.id || '') + '</id>' +
                                 '<group>' + escapeXml(v.group || '') + '</group>' +
@@ -6169,6 +6269,7 @@
                                 '<price>' + (v.price !== null && v.price !== undefined ? String(v.price) : '') + '</price>' +
                                 '<priceElectricity>' + (v.priceElectricity !== null && v.priceElectricity !== undefined ? String(v.priceElectricity) : '') + '</priceElectricity>' +
                                 '<notes>' + escapeXml(v.notes || '') + '</notes>' +
+                                vImgsXml +
                                 '</visit>';
                         }).join('\n') + '\n            </visits>'
                         : '\n            <visits></visits>';
@@ -6647,7 +6748,15 @@
                     var priceElecXml = priceElecRawXml !== '' && !isNaN(parseFloat(priceElecRawXml)) ? parseFloat(priceElecRawXml) : null;
                     var photos = [], seen = new Set();
                     ['photo', 'image', 'imageData', 'photoData'].forEach(function (t) {
-                        findByLocalName(n, t).forEach(function (el) { var ph = normPhoto(el.textContent); if (ph && !seen.has(ph)) { seen.add(ph); photos.push(ph); } });
+                        findByLocalName(n, t).forEach(function (el) {
+                            var anc = el.parentNode;
+                            while (anc && anc !== n) {
+                                if (anc.localName && anc.localName.toLowerCase() === 'visit') return;
+                                anc = anc.parentNode;
+                            }
+                            var ph = normPhoto(el.textContent);
+                            if (ph && !seen.has(ph)) { seen.add(ph); photos.push(ph); }
+                        });
                     });
                     var visitDate = vRaw && !isNaN(Date.parse(vRaw)) ? new Date(vRaw).toISOString() : '';
                     var creationDate = cRaw && !isNaN(Date.parse(cRaw)) ? new Date(cRaw).toISOString() : visitDate;
@@ -6658,6 +6767,10 @@
                         var vnRaw = getChildText(vn, ['nights']);
                         var vpRaw = getChildText(vn, ['price']);
                         var vpeRaw = getChildText(vn, ['priceElectricity']);
+                        var vPhotos = [], vSeen = new Set();
+                        ['photo', 'image', 'imageData', 'photoData'].forEach(function (t) {
+                            findByLocalName(vn, t).forEach(function (el) { var ph = normPhoto(el.textContent); if (ph && !vSeen.has(ph)) { vSeen.add(ph); vPhotos.push(ph); } });
+                        });
                         var itemV = normalizeVisitItem({
                             id: getChildText(vn, ['id']) || createVisitId(),
                             group: getChildText(vn, ['group']),
@@ -6667,7 +6780,8 @@
                             isFree: (function () { var r = getChildText(vn, ['isFree', 'free', 'gratis']).toLowerCase(); return r === 'true' || r === '1' || r === 'si' || r === 'sí' || r === 'yes'; })(),
                             price: vpRaw !== '' && !isNaN(parseFloat(vpRaw)) ? parseFloat(vpRaw) : null,
                             priceElectricity: vpeRaw !== '' && !isNaN(parseFloat(vpeRaw)) ? parseFloat(vpeRaw) : null,
-                            notes: getChildText(vn, ['notes', 'note'])
+                            notes: getChildText(vn, ['notes', 'note']),
+                            photos: vPhotos
                         }, getChildText(n, ['group']) || gTitle || '');
                         if (itemV) parsedVisits.push(itemV);
                     });
@@ -8457,7 +8571,7 @@
                             map.flyTo([fLat, fLng], 16, { duration: 0.8 });
                         }
                         if (sId) {
-                            setTimeout(function () { openDetailModal(sId); }, 350);
+                            setTimeout(function () { openPlaceDetailSheet(sId); }, 350);
                         } else if (!isNaN(fLat) && !isNaN(fLng)) {
                             setTempMarker(fLat, fLng);
                             if (pName) showToast('📍 ' + pName, 2200);
