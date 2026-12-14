@@ -5259,10 +5259,7 @@
                     (place.notes ? '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-200/60"><span class="block text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Notas</span><p class="text-[14px] text-gray-700 leading-relaxed whitespace-pre-wrap">' + escapeHtml(place.notes) + '</p></div>' : '') +
                     detailVisitsHtml +
                     ((place.category === 'area_ac' || place.category === 'camping' || place.category === 'parking')
-                        ? '<div class="grid grid-cols-2 gap-2 pt-0.5">' +
-                          '<a href="' + buildPark4NightUrl(place.lat, place.lng, place.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 px-2.5 rounded-2xl bg-emerald-600 text-white text-[12.5px] font-bold no-underline shadow-sm active:scale-95">🚐 Park4Night ↗</a>' +
-                          '<a href="' + buildCampingCarParkUrl(place.lat, place.lng, place.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 px-2.5 rounded-2xl bg-[#104191] text-white text-[12.5px] font-bold no-underline shadow-sm active:scale-95">⛺ Camping-Car Park ↗</a>' +
-                          '</div>'
+                        ? '<a href="' + buildPark4NightUrl(place.lat, place.lng, place.name) + '" target="_blank" rel="noopener noreferrer" class="block text-center py-2.5 px-3 rounded-2xl bg-emerald-600 text-white text-[13.5px] font-bold no-underline shadow-sm active:scale-95">🚐 Buscar áreas cerca en Park4Night ↗</a>'
                         : '') +
                     '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
                     '<a href="https://maps.apple.com/?ll=' + place.lat + ',' + place.lng + '&q=' + encodeURIComponent(place.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-3 px-3 rounded-2xl bg-[#007AFF] text-white text-[14px] font-semibold no-underline shadow-sm active:scale-95">Apple Maps</a>' +
@@ -8843,17 +8840,9 @@
             function buildPark4NightUrl(lat, lng, name) {
                 var nLat = parseCoordSafe(lat), nLng = parseCoordSafe(lng);
                 if (!isNaN(nLat) && !isNaN(nLng)) {
-                    return 'https://park4night.com/es/search?lat=' + nLat.toFixed(5) + '&lng=' + nLng.toFixed(5) + '&z=14';
+                    return 'https://park4night.com/es/search?lat=' + nLat.toFixed(5) + '&lng=' + nLng.toFixed(5) + '&z=15';
                 }
                 return 'https://park4night.com/es/search?q=' + encodeURIComponent(String(name || ''));
-            }
-
-            function buildCampingCarParkUrl(lat, lng, name) {
-                var nLat = parseCoordSafe(lat), nLng = parseCoordSafe(lng);
-                if (!isNaN(nLat) && !isNaN(nLng)) {
-                    return 'https://www.campingcarpark.com/es/buscar/?lat=' + nLat.toFixed(5) + '&lng=' + nLng.toFixed(5) + '&q=' + encodeURIComponent(String(name || ''));
-                }
-                return 'https://www.campingcarpark.com/es/buscar/?q=' + encodeURIComponent(String(name || ''));
             }
 
             var poiWikiSummaryCache = {};
@@ -8997,18 +8986,14 @@
                     '</div>' +
                     '</div>';
 
-                var p4nCardHtml = isCamperRelated
-                    ? '<div class="rounded-2xl p-3.5 bg-emerald-50/90 border border-emerald-200 space-y-2.5">' +
-                      '<div class="min-w-0">' +
-                      '<div class="text-[13px] font-bold text-emerald-950">🚐 Consultar áreas en la zona</div>' +
-                      '<div class="text-[11.5px] text-emerald-800/85 leading-snug">Consulta reseñas, fotos recientes y plazas en Park4Night o Camping-Car Park.</div>' +
-                      '</div>' +
-                      '<div class="grid grid-cols-2 gap-2">' +
-                      '<a href="' + buildPark4NightUrl(item.lat, item.lng, item.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-2 px-2.5 rounded-xl bg-emerald-600 text-white text-[12px] font-bold no-underline shadow-sm active:scale-95">Park4Night ↗</a>' +
-                      '<a href="' + buildCampingCarParkUrl(item.lat, item.lng, item.name) + '" target="_blank" rel="noopener noreferrer" class="text-center py-2 px-2.5 rounded-xl bg-[#104191] text-white text-[12px] font-bold no-underline shadow-sm active:scale-95">Camping-Car Park ↗</a>' +
-                      '</div>' +
-                      '</div>'
-                    : '';
+                var p4nCardHtml =
+                    '<div class="rounded-2xl p-3.5 bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-3">' +
+                    '<div class="min-w-0">' +
+                    '<div class="text-[13px] font-bold text-emerald-950">🚐 Buscar áreas AC cerca en Park4Night</div>' +
+                    '<div class="text-[11.5px] text-emerald-800/85 leading-snug">Abre estas coordenadas en Park4Night para ver áreas y sitios de pernocta cercanos.</div>' +
+                    '</div>' +
+                    '<a href="' + buildPark4NightUrl(item.lat, item.lng, item.name) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 text-white text-[12px] font-bold no-underline shadow-sm active:scale-95">Park4Night ↗</a>' +
+                    '</div>';
 
                 content.innerHTML =
                     '<div class="flex items-start justify-between gap-3">' +
