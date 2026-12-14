@@ -8457,7 +8457,7 @@
                         var d = haversineKm(lat, lng, it.lat, it.lng);
                         if (d > radiusKm) return null;
                         return { key: it.key, source: 'poi', name: it.name, category: it.category, subtype: it.subtype || '',
-                                 notable: !!it.notable, lat: it.lat, lng: it.lng, distanceKm: d, address: it.address || '', group: '' };
+                                 notable: !!it.notable, qid: it.qid || '', lat: it.lat, lng: it.lng, distanceKm: d, address: it.address || '', group: '' };
                     }).filter(Boolean);
                 }
                 return null;
@@ -8470,7 +8470,7 @@
                 list.unshift({
                     ts: now, lat: lat, lng: lng, radius: radiusKm,
                     items: items.map(function (it) {
-                        return { key: it.key, name: it.name, category: it.category, subtype: it.subtype, notable: it.notable,
+                        return { key: it.key, name: it.name, category: it.category, subtype: it.subtype, notable: it.notable, qid: it.qid || '',
                                  lat: Math.round(it.lat * 1e6) / 1e6, lng: Math.round(it.lng * 1e6) / 1e6, address: it.address };
                     })
                 });
@@ -8528,6 +8528,7 @@
                         category: poiCat,
                         subtype: osmSubtypeLabel(tags, poiCat),
                         notable: osmIsNotable(tags, poiCat),
+                        qid: /^Q\d+$/.test(String(tags.wikidata || '')) ? tags.wikidata : '',
                         lat: pLat,
                         lng: pLng,
                         distanceKm: dist,
@@ -8536,6 +8537,148 @@
                     });
                 }
                 return dedupePois(out);
+            }
+
+            /* ---- Segunda fuente: Wikidata (monumentos, iglesias, museos, lugares naturales catalogados) ---- */
+            /* Clase de Wikidata -> categoría de la app. Orden = prioridad si un elemento tiene varias clases. */
+            var WD_CLASSES = {
+                Q16970: ['iglesia', 'Iglesia'], Q108325: ['iglesia', 'Capilla'], Q2977: ['iglesia', 'Catedral'],
+                Q44613: ['iglesia', 'Monasterio / Abadía'], Q160742: ['iglesia', 'Monasterio / Abadía'], Q163687: ['iglesia', 'Basílica'],
+                Q23413: ['monumento', 'Castillo'], Q1785071: ['monumento', 'Fortaleza'], Q57821: ['monumento', 'Fortificación'],
+                Q16560: ['monumento', 'Palacio'], Q12518: ['monumento', 'Torre'], Q474: ['monumento', 'Acueducto'],
+                Q839954: ['monumento', 'Yacimiento arqueológico'], Q109607: ['monumento', 'Ruinas'], Q82117: ['monumento', 'Puerta de ciudad'],
+                Q16748868: ['monumento', 'Muralla'], Q39715: ['monumento', 'Faro'], Q38720: ['monumento', 'Molino de viento'],
+                Q12280: ['monumento', 'Puente histórico'],
+                Q33506: ['interes', 'Museo'],
+                Q34038: ['naturaleza', 'Cascada'], Q35509: ['naturaleza', 'Cueva'], Q23397: ['naturaleza', 'Lago / Agua'],
+                Q131681: ['naturaleza', 'Embalse'], Q179049: ['naturaleza', 'Reserva natural'], Q46169: ['naturaleza', 'Parque nacional'],
+                Q40080: ['naturaleza', 'Playa'], Q177380: ['naturaleza', 'Aguas termales']
+            };
+            var WD_PRIORITY = ['iglesia', 'monumento', 'interes', 'naturaleza'];
+
+            function buildWikidataQuery(lat, lng, radiusKm) {
+                var vals = Object.keys(WD_CLASSES).map(function (q) { return 'wd:' + q; }).join(' ');
+                return 'SELECT ?item ?itemLabel ?loc ?class ?sl ?her WHERE {' +
+                    'SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(' + lng.toFixed(5) + ' ' + lat.toFixed(5) + ')"^^geo:wktLiteral . bd:serviceParam wikibase:radius "' + radiusKm + '" . }' +
+                    '{ ?item wdt:P31/wdt:P279* ?class . VALUES ?class { ' + vals + ' } OPTIONAL { ?item wdt:P1435 ?her } }' +
+                    ' UNION { ?item wdt:P1435 ?her . }' +
+                    ' OPTIONAL { ?item wikibase:sitelinks ?sl }' +
+                    ' SERVICE wikibase:label { bd:serviceParam wikibase:language "es,ca,en". }' +
+                    '} LIMIT 600';
+            }
+
+            async function fetchWikidataPois(lat, lng, radiusKm, timeoutMs) {
+                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+                try {
+                    var url = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(buildWikidataQuery(lat, lng, radiusKm));
+                    var res = await fetch(url, { headers: { 'Accept': 'application/sparql-results+json' }, signal: ctrl ? ctrl.signal : undefined });
+                    if (!res.ok) return null;
+                    var data = await res.json();
+                    var rows = data && data.results && data.results.bindings;
+                    if (!Array.isArray(rows)) return null;
+
+                    var byQid = {};
+                    rows.forEach(function (r) {
+                        var qid = r.item && r.item.value ? r.item.value.split('/').pop() : '';
+                        var label = r.itemLabel && r.itemLabel.value ? r.itemLabel.value.trim() : '';
+                        if (!/^Q\d+$/.test(qid) || !label || /^Q\d+$/.test(label)) return;
+                        var m = /Point\(([-\d.eE]+)\s+([-\d.eE]+)\)/.exec(r.loc && r.loc.value || '');
+                        if (!m) return;
+                        var cq = r.class && r.class.value ? r.class.value.split('/').pop() : '';
+                        var info = WD_CLASSES[cq] || null;
+                        var e = byQid[qid] || (byQid[qid] = { qid: qid, name: label, lat: parseFloat(m[2]), lng: parseFloat(m[1]), cat: null, sub: '', sl: 0, her: false });
+                        if (r.her) e.her = true;
+                        if (r.sl) e.sl = Math.max(e.sl, parseInt(r.sl.value, 10) || 0);
+                        if (info && (!e.cat || WD_PRIORITY.indexOf(info[0]) < WD_PRIORITY.indexOf(e.cat))) { e.cat = info[0]; e.sub = info[1]; }
+                    });
+
+                    var out = [];
+                    Object.keys(byQid).forEach(function (q) {
+                        var e = byQid[q];
+                        if (isNaN(e.lat) || isNaN(e.lng)) return;
+                        if (!e.cat) { if (!e.her) return; e.cat = 'monumento'; e.sub = 'Patrimonio histórico'; }
+                        /* Los puentes de Wikidata incluyen miles modernos: solo los catalogados */
+                        if (e.sub === 'Puente histórico' && !e.her) return;
+                        var dist = haversineKm(lat, lng, e.lat, e.lng);
+                        if (dist > radiusKm) return;
+                        out.push({
+                            key: 'wd_' + e.qid, source: 'poi', name: e.name, category: e.cat, subtype: e.sub,
+                            notable: !!(e.her || e.sl >= 1), qid: e.qid,
+                            lat: e.lat, lng: e.lng, distanceKm: dist, address: '', group: ''
+                        });
+                    });
+                    return out;
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            }
+
+            /* Plan B si Wikidata falla: artículos de Wikipedia cercanos (máx. 10 km), clasificados por el título */
+            async function fetchWikipediaGeoPois(lat, lng, radiusKm, timeoutMs) {
+                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+                try {
+                    var r = Math.min(Math.max(Math.round(radiusKm * 1000), 10), 10000);
+                    var url = 'https://es.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=' + lat.toFixed(5) + '%7C' + lng.toFixed(5) +
+                        '&gsradius=' + r + '&gslimit=200&format=json&origin=*';
+                    var res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined });
+                    if (!res.ok) return null;
+                    var data = await res.json();
+                    var list = data && data.query && data.query.geosearch;
+                    if (!Array.isArray(list)) return null;
+                    var rxNat = /\b(cascada|salto de|cueva|cova|lago|estany|embalse|pantano|parque natural|parque nacional|reserva natural|garganta|desfiladero|playa)\b/i;
+                    var out = [];
+                    list.forEach(function (it) {
+                        var title = String(it.title || '');
+                        var low = title.toLowerCase();
+                        var cat = null;
+                        if (RX_CHURCH_NAME.test(low)) cat = 'iglesia';
+                        else if (RX_MONUMENT_NAME.test(low)) cat = 'monumento';
+                        else if (/\bmuseo\b/.test(low)) cat = 'interes';
+                        else if (rxNat.test(low)) cat = 'naturaleza';
+                        if (!cat) return;
+                        var pLat = parseCoordSafe(it.lat), pLng = parseCoordSafe(it.lon);
+                        if (isNaN(pLat) || isNaN(pLng)) return;
+                        var dist = haversineKm(lat, lng, pLat, pLng);
+                        if (dist > radiusKm) return;
+                        out.push({ key: 'wp_' + it.pageid, source: 'poi', name: title.replace(/\s*\([^)]*\)\s*$/, ''), category: cat,
+                                   subtype: osmSubtypeLabel({ name: title }, cat), notable: true, qid: '',
+                                   lat: pLat, lng: pLng, distanceKm: dist, address: '', group: '' });
+                    });
+                    return out;
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            }
+
+            /* Une OSM + Wikidata sin duplicados: mismo QID, o muy cerca y con el mismo nombre/categoría */
+            function mergeWikidata(osmItems, wdItems) {
+                if (!wdItems || !wdItems.length) return osmItems;
+                var norm = function (n) { return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+                var byQid = {};
+                osmItems.forEach(function (o) { if (o.qid) byQid[o.qid] = o; });
+                var extra = [];
+                wdItems.forEach(function (w) {
+                    var o = w.qid ? byQid[w.qid] : null;
+                    if (!o) {
+                        var wn = norm(w.name);
+                        for (var i = 0; i < osmItems.length; i++) {
+                            var c = osmItems[i];
+                            var d = haversineKm(c.lat, c.lng, w.lat, w.lng);
+                            var cn = norm(c.name);
+                            var sameName = cn === wn || (cn.length > 4 && wn.length > 4 && (cn.indexOf(wn) >= 0 || wn.indexOf(cn) >= 0));
+                            if ((c.category === w.category && d < 0.08) || (sameName && d < 0.5)) { o = c; break; }
+                        }
+                    }
+                    if (o) { if (w.notable) o.notable = true; if (!o.subtype && w.subtype) o.subtype = w.subtype; return; }
+                    extra.push(w);
+                });
+                return dedupePois(osmItems.concat(extra));
             }
 
             /* Precarga silenciosa (5 km) al obtener la ubicación, para que al abrir "Interés zona" ya esté en caché */
@@ -8572,32 +8715,41 @@
                 ];
 
                 var gotEls = [];
+                var gotWd = null;
+                function emitPartial() {
+                    if (!onPartial) return;
+                    try { onPartial(mergeWikidata(overpassElementsToItems(gotEls, lat, lng, radiusKm), gotWd)); } catch (e) {}
+                }
+
                 async function runGroup(groupName) {
                     var query = buildOverpassQuery(groupName, radiusMeters, lat, lng);
                     var els = await raceOverpass(mirrors, query, timeoutMs);
-                    /* Resultado progresivo: se pinta en cuanto llega el primer grupo, sin esperar al segundo */
-                    if (els && onPartial) {
-                        gotEls = gotEls.concat(els);
-                        try { onPartial(overpassElementsToItems(gotEls, lat, lng, radiusKm)); } catch (e) {}
-                    }
+                    /* Resultado progresivo: se pinta en cuanto llega cada grupo, sin esperar al resto */
+                    if (els) { gotEls = gotEls.concat(els); emitPartial(); }
                     return els;
                 }
 
-                /* Dos consultas en paralelo: patrimonio (monumentos/iglesias/interés) y entorno (naturaleza/montaña/servicios) */
-                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno')]);
-                var partial = (results[0] === null) !== (results[1] === null);
-                if (!silent) zoneState.partial = partial;
-                if (results[0] === null && results[1] === null) {
-                    if (silent) return [];
-                    return await fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial);
+                /* Wikidata (catalogados) o, si falla, Wikipedia cercana */
+                async function runWiki() {
+                    var wdRadius = Math.min(radiusKm, 20);
+                    var r = await fetchWikidataPois(lat, lng, wdRadius, 15000);
+                    if (r === null) r = await fetchWikipediaGeoPois(lat, lng, wdRadius, 8000);
+                    if (r) { gotWd = r; emitPartial(); }
+                    return r;
                 }
 
-                var out = overpassElementsToItems([].concat(results[0] || [], results[1] || []), lat, lng, radiusKm);
+                /* Tres consultas en paralelo: patrimonio y entorno (OpenStreetMap) + Wikidata */
+                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno'), runWiki()]);
+                var osmFail0 = results[0] === null, osmFail1 = results[1] === null;
+                var partial = osmFail0 !== osmFail1;
+                if (!silent) zoneState.partial = partial;
+
+                var out = mergeWikidata(overpassElementsToItems([].concat(results[0] || [], results[1] || []), lat, lng, radiusKm), results[2]);
                 if (out.length === 0) {
                     if (silent) return [];
                     return await fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial);
                 }
-                if (!partial) poiCachePut(lat, lng, radiusKm, out);
+                if (!partial && !(osmFail0 && osmFail1) && results[2] !== null) poiCachePut(lat, lng, radiusKm, out);
                 return out;
             }
 
@@ -8629,7 +8781,7 @@
                 if (detailEl) {
                     var vistaLabel = zoneState.tab === 'saved' ? 'Mis sitios' : (zoneState.tab === 'poi' ? 'Interés zona' : 'Todos');
                     var catInfo = zoneState.category === 'all' ? { label: 'Todas las categorías' } : getCategoryById(zoneState.category);
-                    var msg = 'Radio de búsqueda: ' + zoneState.radiusKm + ' km · Pestaña: ' + vistaLabel + ' · Interés: ' + catInfo.label + '. ⭐ = destacado (Wikipedia/Wikidata o patrimonio protegido).';
+                    var msg = 'Radio de búsqueda: ' + zoneState.radiusKm + ' km · Pestaña: ' + vistaLabel + ' · Interés: ' + catInfo.label + '. ⭐ = destacado (Wikipedia/Wikidata o patrimonio protegido). Fuentes: OpenStreetMap + Wikidata.';
                     if (zoneState.partial) msg += ' ⚠ Resultados parciales: el servidor estaba saturado, vuelve a elegir el radio para repetir.';
                     detailEl.textContent = msg;
                 }
