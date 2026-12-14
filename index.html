@@ -3829,6 +3829,7 @@
                 btn.dataset.lng = String(lng);
                 btn.dataset.label = label ? String(label) : '';
                 btn.classList.remove('hidden');
+                prefetchZonePois(lat, lng);
             }
 
             function requestUserLocation(isManual) {
@@ -8296,8 +8297,8 @@
                 }).filter(Boolean);
             }
 
-            async function queryOverpassMirror(endpoint, query, timeoutMs) {
-                var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            async function queryOverpassMirror(endpoint, query, timeoutMs, extCtrl) {
+                var ctrl = extCtrl || (typeof AbortController !== 'undefined' ? new AbortController() : null);
                 var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
                 try {
                     var res = await fetch(endpoint, {
@@ -8317,7 +8318,7 @@
                 }
             }
 
-            async function fetchNominatimFallbackPois(lat, lng, radiusKm) {
+            async function fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial) {
                 var dLat = radiusKm / 111.32;
                 var cosLat = Math.max(0.2, Math.cos(lat * Math.PI / 180));
                 var dLng = radiusKm / (111.32 * cosLat);
@@ -8380,6 +8381,7 @@
                             });
                         }
                     } catch (e) {}
+                    if (onPartial && out.length) { try { onPartial(dedupePois(out)); } catch (e) {} }
                 }
                 return dedupePois(out);
             }
@@ -8424,41 +8426,88 @@
 
             function buildOverpassQuery(groupName, radiusMeters, lat, lng) {
                 var around = '(around:' + radiusMeters + ',' + lat.toFixed(6) + ',' + lng.toFixed(6) + ')';
-                var q = '[out:json][timeout:25][maxsize:67108864];';
+                var q = '[out:json][timeout:20][maxsize:67108864];';
                 OVERPASS_GROUPS[groupName].forEach(function (set, i) {
                     q += '(' + set.filters.map(function (f) { return 'nwr' + f + around + ';'; }).join('') + ')->.s' + i + ';.s' + i + ' out center ' + set.limit + ';';
                 });
                 return q;
             }
 
-            async function fetchOverpassPois(lat, lng, radiusKm) {
-                var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
-                var timeoutMs = Math.round(12000 + radiusKm * 500);
+            /* ---- Velocidad: caché local de resultados + carrera entre servidores ---- */
+            var POI_CACHE_KEY = 'poiZoneCache_v1';
+            var POI_CACHE_TTL = 3 * 24 * 3600 * 1000;
+            var POI_CACHE_MAX = 8;
 
-                var mirrors = [
-                    'https://overpass-api.de/api/interpreter',
-                    'https://overpass.kumi.systems/api/interpreter',
-                    'https://overpass.private.coffee/api/interpreter',
-                    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
-                ];
+            function poiCacheRead() {
+                try { var o = JSON.parse(localStorage.getItem(POI_CACHE_KEY) || '[]'); return Array.isArray(o) ? o : []; } catch (e) { return []; }
+            }
+            function poiCacheWrite(list) {
+                try { localStorage.setItem(POI_CACHE_KEY, JSON.stringify(list)); }
+                catch (e) { try { localStorage.removeItem(POI_CACHE_KEY); } catch (e2) {} }
+            }
+            /* Devuelve los POIs si hay una búsqueda reciente en el mismo punto (<=100 m) con radio igual o mayor */
+            function poiCacheGet(lat, lng, radiusKm) {
+                var now = Date.now();
+                var list = poiCacheRead();
+                for (var i = 0; i < list.length; i++) {
+                    var e = list[i];
+                    if (!e || now - e.ts > POI_CACHE_TTL || e.radius < radiusKm) continue;
+                    if (haversineKm(lat, lng, e.lat, e.lng) > 0.1) continue;
+                    return (e.items || []).map(function (it) {
+                        var d = haversineKm(lat, lng, it.lat, it.lng);
+                        if (d > radiusKm) return null;
+                        return { key: it.key, source: 'poi', name: it.name, category: it.category, subtype: it.subtype || '',
+                                 notable: !!it.notable, lat: it.lat, lng: it.lng, distanceKm: d, address: it.address || '', group: '' };
+                    }).filter(Boolean);
+                }
+                return null;
+            }
+            function poiCachePut(lat, lng, radiusKm, items) {
+                var now = Date.now();
+                var list = poiCacheRead().filter(function (e) {
+                    return e && now - e.ts <= POI_CACHE_TTL && !(haversineKm(lat, lng, e.lat, e.lng) <= 0.1 && e.radius <= radiusKm);
+                });
+                list.unshift({
+                    ts: now, lat: lat, lng: lng, radius: radiusKm,
+                    items: items.map(function (it) {
+                        return { key: it.key, name: it.name, category: it.category, subtype: it.subtype, notable: it.notable,
+                                 lat: Math.round(it.lat * 1e6) / 1e6, lng: Math.round(it.lng * 1e6) / 1e6, address: it.address };
+                    })
+                });
+                poiCacheWrite(list.slice(0, POI_CACHE_MAX));
+            }
 
-                async function runGroup(groupName) {
-                    var query = buildOverpassQuery(groupName, radiusMeters, lat, lng);
-                    for (var m = 0; m < mirrors.length; m++) {
-                        var els = await queryOverpassMirror(mirrors[m], query, timeoutMs);
-                        if (els !== null) return els;
+            /* Lanza el primer servidor y, si tarda, el 2º (a los 2,5 s) y el 3º (a los 5 s) en paralelo.
+               Gana el primero que responde; antes se probaban uno a uno y cada fallo costaba hasta 22 s. */
+            function raceOverpass(mirrors, query, timeoutMs) {
+                return new Promise(function (resolve) {
+                    var done = false, next = 0, pending = 0, ctrls = [], timers = [];
+                    function finish(v) {
+                        if (done) return;
+                        done = true;
+                        timers.forEach(clearTimeout);
+                        ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} });
+                        resolve(v);
                     }
-                    return null;
-                }
+                    function launchNext() {
+                        if (done || next >= mirrors.length) return;
+                        var url = mirrors[next++];
+                        var c = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                        if (c) ctrls.push(c);
+                        pending++;
+                        queryOverpassMirror(url, query, timeoutMs, c).then(function (els) {
+                            pending--;
+                            if (els !== null) { finish(els); return; }
+                            if (next < mirrors.length) launchNext();
+                            else if (pending === 0) finish(null);
+                        });
+                    }
+                    launchNext();
+                    for (var i = 1; i < Math.min(mirrors.length, 3); i++) timers.push(setTimeout(launchNext, i * 2500));
+                });
+            }
 
-                /* Dos consultas en paralelo: patrimonio (monumentos/iglesias/interés) y entorno (naturaleza/montaña/servicios) */
-                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno')]);
-                zoneState.partial = (results[0] === null) !== (results[1] === null);
-                if (results[0] === null && results[1] === null) {
-                    return await fetchNominatimFallbackPois(lat, lng, radiusKm);
-                }
-                var elements = [].concat(results[0] || [], results[1] || []);
-
+            function overpassElementsToItems(elements, lat, lng, radiusKm) {
                 var out = [];
                 for (var i = 0; i < elements.length; i++) {
                     var el = elements[i];
@@ -8486,11 +8535,69 @@
                         group: ''
                     });
                 }
+                return dedupePois(out);
+            }
 
-                out = dedupePois(out);
-                if (out.length === 0) {
-                    return await fetchNominatimFallbackPois(lat, lng, radiusKm);
+            /* Precarga silenciosa (5 km) al obtener la ubicación, para que al abrir "Interés zona" ya esté en caché */
+            var poiPrefetchKey = '';
+            function prefetchZonePois(lat, lng) {
+                try {
+                    var nLat = parseCoordSafe(lat), nLng = parseCoordSafe(lng);
+                    if (isNaN(nLat) || isNaN(nLng) || navigator.onLine === false) return;
+                    var conn = navigator.connection;
+                    if (conn && conn.saveData) return;
+                    var k = nLat.toFixed(3) + ',' + nLng.toFixed(3);
+                    if (k === poiPrefetchKey) return;
+                    poiPrefetchKey = k;
+                    if (poiCacheGet(nLat, nLng, 5)) return;
+                    setTimeout(function () { fetchOverpassPois(nLat, nLng, 5, null, true).catch(function () {}); }, 2500);
+                } catch (e) {}
+            }
+
+            async function fetchOverpassPois(lat, lng, radiusKm, onPartial, silent) {
+                var cached = poiCacheGet(lat, lng, radiusKm);
+                if (cached && cached.length) {
+                    if (!silent) zoneState.partial = false;
+                    return cached;
                 }
+
+                var radiusMeters = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
+                var timeoutMs = Math.round(9000 + radiusKm * 400);
+
+                var mirrors = [
+                    'https://overpass-api.de/api/interpreter',
+                    'https://overpass.kumi.systems/api/interpreter',
+                    'https://overpass.private.coffee/api/interpreter',
+                    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+                ];
+
+                var gotEls = [];
+                async function runGroup(groupName) {
+                    var query = buildOverpassQuery(groupName, radiusMeters, lat, lng);
+                    var els = await raceOverpass(mirrors, query, timeoutMs);
+                    /* Resultado progresivo: se pinta en cuanto llega el primer grupo, sin esperar al segundo */
+                    if (els && onPartial) {
+                        gotEls = gotEls.concat(els);
+                        try { onPartial(overpassElementsToItems(gotEls, lat, lng, radiusKm)); } catch (e) {}
+                    }
+                    return els;
+                }
+
+                /* Dos consultas en paralelo: patrimonio (monumentos/iglesias/interés) y entorno (naturaleza/montaña/servicios) */
+                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno')]);
+                var partial = (results[0] === null) !== (results[1] === null);
+                if (!silent) zoneState.partial = partial;
+                if (results[0] === null && results[1] === null) {
+                    if (silent) return [];
+                    return await fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial);
+                }
+
+                var out = overpassElementsToItems([].concat(results[0] || [], results[1] || []), lat, lng, radiusKm);
+                if (out.length === 0) {
+                    if (silent) return [];
+                    return await fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial);
+                }
+                if (!partial) poiCachePut(lat, lng, radiusKm, out);
                 return out;
             }
 
@@ -8601,7 +8708,13 @@
                 renderZonePoiList();
 
                 if (navigator.onLine) {
-                    var pois = await fetchOverpassPois(zoneState.lat, zoneState.lng, zoneState.radiusKm);
+                    var pois = await fetchOverpassPois(zoneState.lat, zoneState.lng, zoneState.radiusKm, function (partialItems) {
+                        if (zTk !== zoneLoadToken) return;
+                        var cp = (partialItems || []).filter(function (x) { return x && x.category !== 'parking'; });
+                        zoneState.items = savedNear.concat(cp).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
+                        updateZoneExplanation(savedNear.length, cp.length, true);
+                        renderZonePoiList();
+                    });
                     if (zTk !== zoneLoadToken) return;
                     var cleanPois = (pois || []).filter(function (x) { return x && x.category !== 'parking'; });
                     var merged = savedNear.concat(cleanPois).sort(function (a, b) { return a.distanceKm - b.distanceKm; });
