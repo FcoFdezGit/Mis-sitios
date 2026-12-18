@@ -8438,8 +8438,12 @@
                     ] },
                     { limit: 40, filters: [ '["natural"="spring"]["name"]["wikidata"]' ] },
                     { limit: 100, filters: [ '["natural"~"^(peak|volcano)$"]["name"]' ] },
-                    { limit: 50, filters: [ '["amenity"~"^(restaurant|cafe)$"]["name"]' ] },
                     { limit: 60, filters: [ '["tourism"~"^(camp_site|caravan_site)$"]["name"]' ] }
+                ],
+                restaurantes: [
+                    { limit: 150, filters: [
+                        '["amenity"~"^(restaurant|fast_food|cafe)$"]["name"]'
+                    ] }
                 ]
             };
 
@@ -8453,7 +8457,7 @@
             }
 
             /* ---- Velocidad: caché local de resultados + carrera entre servidores ---- */
-            var POI_CACHE_KEY = 'poiZoneCache_v1';
+            var POI_CACHE_KEY = 'poiZoneCache_v2';
             var POI_CACHE_TTL = 3 * 24 * 3600 * 1000;
             var POI_CACHE_MAX = 8;
 
@@ -8794,18 +8798,60 @@
                     return r;
                 }
 
-                /* Tres consultas en paralelo: patrimonio y entorno (OpenStreetMap) + Wikidata */
-                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno'), runWiki()]);
-                var osmFail0 = results[0] === null, osmFail1 = results[1] === null;
-                var partial = osmFail0 !== osmFail1;
+                /* Cuatro consultas en paralelo: patrimonio, entorno y restaurantes (OpenStreetMap) + Wikidata */
+                var results = await Promise.all([runGroup('patrimonio'), runGroup('entorno'), runGroup('restaurantes'), runWiki()]);
+                var osmFail0 = results[0] === null, osmFail1 = results[1] === null, osmFail2 = results[2] === null;
+                var partial = osmFail0 !== osmFail1 || osmFail2;
                 if (!silent) zoneState.partial = partial;
 
-                var out = mergeWikidata(overpassElementsToItems([].concat(results[0] || [], results[1] || []), lat, lng, radiusKm), results[2]);
+                var out = mergeWikidata(overpassElementsToItems([].concat(results[0] || [], results[1] || [], results[2] || []), lat, lng, radiusKm), results[3]);
                 if (out.length === 0) {
                     if (silent) return [];
                     return await fetchNominatimFallbackPois(lat, lng, radiusKm, onPartial);
                 }
-                if (!partial && !(osmFail0 && osmFail1) && results[2] !== null) poiCachePut(lat, lng, radiusKm, out);
+                /* Si Overpass falló en la consulta de restaurantes, completar restaurantes vía Nominatim */
+                var hasRestaurants = out.some(function (it) { return it.category === 'restaurante'; });
+                if (!hasRestaurants && !silent) {
+                    try {
+                        var dLat = radiusKm / 111.32;
+                        var cosLat = Math.max(0.2, Math.cos(lat * Math.PI / 180));
+                        var dLng = radiusKm / (111.32 * cosLat);
+                        var viewbox = (lng - dLng).toFixed(5) + ',' + (lat + dLat).toFixed(5) + ',' + (lng + dLng).toFixed(5) + ',' + (lat - dLat).toFixed(5);
+                        var rUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&bounded=1&limit=25&viewbox=' +
+                            encodeURIComponent(viewbox) + '&q=' + encodeURIComponent('restaurante') + '&accept-language=es';
+                        var rRes = await fetch(rUrl, { headers: { 'Accept': 'application/json' } });
+                        if (rRes.ok) {
+                            var rList = await rRes.json();
+                            if (Array.isArray(rList)) {
+                                rList.forEach(function (it, idx) {
+                                    var pLat = parseCoordSafe(it.lat), pLng = parseCoordSafe(it.lon);
+                                    if (isNaN(pLat) || isNaN(pLng)) return;
+                                    var dist = haversineKm(lat, lng, pLat, pLng);
+                                    if (dist > radiusKm) return;
+                                    var rawName = (it.name || (it.display_name ? it.display_name.split(',')[0] : '')).trim();
+                                    if (!rawName) return;
+                                    var addrParts = it.display_name ? it.display_name.split(',').slice(1, 3).join(',').trim() : '';
+                                    out.push({
+                                        key: 'nom_rest_' + (it.place_id || idx),
+                                        source: 'poi',
+                                        origin: 'OpenStreetMap',
+                                        name: rawName,
+                                        category: 'restaurante',
+                                        subtype: '',
+                                        notable: false,
+                                        lat: pLat,
+                                        lng: pLng,
+                                        distanceKm: dist,
+                                        address: addrParts,
+                                        group: ''
+                                    });
+                                });
+                                out = dedupePois(out);
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (!partial && !(osmFail0 && osmFail1 && osmFail2) && results[3] !== null) poiCachePut(lat, lng, radiusKm, out);
                 return out;
             }
 
